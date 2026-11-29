@@ -12,4 +12,7 @@ data/*
 !data/.gitkeep
 outputs/*
 !outputs/.gitkeep
-.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/

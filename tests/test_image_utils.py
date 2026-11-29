@@ -60,3 +60,22 @@ def test_save_image(tmp_path):
 def test_save_empty_image():
     with pytest.raises(ValueError):
         save_image("empty.png", np.array([]))
+
+
+def test_get_grayscale_image_info():
+    image = np.zeros((100, 200), dtype=np.uint8)
+
+    info = get_image_info(image)
+
+    assert info == {
+        "width": 200,
+        "height": 100,
+        "channels": 1,
+        "dtype": "uint8",
+    }
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_get_empty_image_info(image):
+    with pytest.raises(ValueError):
+        get_image_info(image)

@@ -11,9 +11,17 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=9.0",
+    "pytest-cov>=6.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-v"
+
+[tool.coverage.run]
+source = ["opencv_practice"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 100
