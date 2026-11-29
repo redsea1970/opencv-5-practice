@@ -5,6 +5,7 @@ import pytest
 from opencv_practice.image_utils import (
     create_blank_image,
     get_image_info,
+    load_image,
     save_image,
 )
 
@@ -79,3 +80,21 @@ def test_get_grayscale_image_info():
 def test_get_empty_image_info(image):
     with pytest.raises(ValueError):
         get_image_info(image)
+
+
+def test_load_image(tmp_path):
+    image = create_blank_image(64, 48, color=(0, 255, 0))
+    image_path = tmp_path / "test_load.png"
+    cv2.imwrite(str(image_path), image)
+
+    loaded = load_image(str(image_path))
+
+    assert loaded.shape == (48, 64, 3)
+    assert np.array_equal(loaded, image)
+
+
+def test_load_missing_image(tmp_path):
+    image_path = tmp_path / "missing.png"
+
+    with pytest.raises(FileNotFoundError):
+        load_image(str(image_path))

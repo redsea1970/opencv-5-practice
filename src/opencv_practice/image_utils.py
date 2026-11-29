@@ -39,3 +39,13 @@ def save_image(path: str, image: np.ndarray) -> bool:
         raise ValueError("Image must not be empty")
 
     return cv2.imwrite(path, image)
+
+
+def load_image(path: str) -> np.ndarray:
+    """Load an image from disk."""
+    image = cv2.imread(path)
+
+    if image is None:
+        raise FileNotFoundError(f"Unable to load image: {path}")
+
+    return image

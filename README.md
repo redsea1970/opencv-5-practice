@@ -12,29 +12,75 @@
 - OpenCV 5.0
 - NumPy
 - pytest
-- Git
-- Docker
+- pytest-cov
+- GitHub Actions
 - Ubuntu 24.04 / WSL2
+- Docker
 
 ## Установка
 
 1. Клонировать репозиторий.
-2. Создать окружение: `python3 -m venv .venv`
-3. Активировать: `source .venv/bin/activate`
-4. Установить зависимости: `pip install -r requirements.txt`
+2. Создать виртуальное окружение:
 
-## Тесты
+   `python3 -m venv .venv`
 
-Запуск: `pytest`
+3. Активировать:
 
-## Структура
+   `source .venv/bin/activate`
 
-- `src/opencv_practice/` — исходный код
-- `tests/` — автоматические тесты
-- `data/` — исходные изображения
-- `outputs/` — результаты обработки
-- `notebooks/` — эксперименты
-- `docs/` — документация
+4. Установить проект и зависимости для разработки:
+
+   `python -m pip install -e ".[dev]"`
+
+## Реализованные функции
+
+Модуль `opencv_practice.image_utils`:
+
+- `create_blank_image()` — создание пустого изображения с заданными размерами и цветом.
+- `get_image_info()` — получение размеров, количества каналов и типа данных изображения.
+- `save_image()` — сохранение изображения на диск.
+- `load_image()` — загрузка изображения с диска с обработкой ошибок.
+
+## Пример использования
+
+```python
+from opencv_practice.image_utils import (
+    create_blank_image,
+    get_image_info,
+    load_image,
+    save_image,
+)
+
+image = create_blank_image(640, 480, color=(255, 0, 0))
+save_image("outputs/example.png", image)
+
+loaded = load_image("outputs/example.png")
+print(get_image_info(loaded))
+```
+
+## Тестирование
+
+Запуск тестов с проверкой покрытия:
+
+`python -m pytest --cov --cov-report=term-missing`
+
+Текущий результат:
+
+- 14 автоматических тестов.
+- 100% покрытия исходного кода.
+- Минимальный порог покрытия — 100%.
+
+GitHub Actions автоматически запускает тесты при push и pull request в `main`.
+
+## Структура проекта
+
+- `src/opencv_practice/` — исходный код.
+- `tests/` — автоматические тесты.
+- `data/` — исходные изображения.
+- `outputs/` — результаты обработки.
+- `notebooks/` — эксперименты.
+- `docs/` — документация.
+- `.github/workflows/` — CI.
 
 ## Учебная программа
 
@@ -52,13 +98,17 @@
 - https://docs.opencv.org/5.0/py_tutorials/py_tutorials.html
 - https://numpy.org/doc/
 - https://docs.pytest.org/
+- https://pytest-cov.readthedocs.io/
 
 ## Прогресс
 
 - [x] Настройка Ubuntu, WSL2, Docker и VS Code
 - [x] Установка OpenCV 5
-- [x] Первый модуль обработки изображений
-- [x] Девять автоматических тестов
+- [x] Модуль базовых операций с изображениями
+- [x] Загрузка и сохранение изображений
+- [x] 14 автоматических тестов
+- [x] Покрытие кода 100%
+- [x] GitHub Actions CI
 - [ ] Практика с реальными изображениями
 
 ## License
