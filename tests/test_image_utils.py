@@ -1,0 +1,62 @@
+import cv2
+import numpy as np
+import pytest
+
+from opencv_practice.image_utils import (
+    create_blank_image,
+    get_image_info,
+    save_image,
+)
+
+
+def test_create_blank_image():
+    image = create_blank_image(640, 480)
+
+    assert image.shape == (480, 640, 3)
+    assert image.dtype == np.uint8
+    assert np.all(image == 0)
+
+
+def test_create_colored_image():
+    image = create_blank_image(100, 50, color=(255, 0, 0))
+
+    assert image.shape == (50, 100, 3)
+    assert np.all(image == (255, 0, 0))
+
+
+@pytest.mark.parametrize(
+    "width,height",
+    [(0, 100), (100, 0), (-1, 100), (100, -1)],
+)
+def test_invalid_dimensions(width, height):
+    with pytest.raises(ValueError):
+        create_blank_image(width, height)
+
+
+def test_get_image_info():
+    image = create_blank_image(320, 240)
+
+    info = get_image_info(image)
+
+    assert info == {
+        "width": 320,
+        "height": 240,
+        "channels": 3,
+        "dtype": "uint8",
+    }
+
+
+def test_save_image(tmp_path):
+    image = create_blank_image(64, 48, color=(0, 255, 0))
+    image_path = tmp_path / "test_image.png"
+
+    assert save_image(str(image_path), image)
+    assert image_path.exists()
+
+    loaded = cv2.imread(str(image_path))
+    assert loaded.shape == (48, 64, 3)
+
+
+def test_save_empty_image():
+    with pytest.raises(ValueError):
+        save_image("empty.png", np.array([]))

@@ -1,0 +1,19 @@
+[project]
+name = "opencv-5-practice"
+version = "0.1.0"
+description = "Practical computer vision exercises with OpenCV 5 and Python"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python==5.0.0.93",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v"
