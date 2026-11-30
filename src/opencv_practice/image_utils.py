@@ -49,3 +49,26 @@ def load_image(path: str) -> np.ndarray:
         raise FileNotFoundError(f"Unable to load image: {path}")
 
     return image
+
+
+
+def resize_image(image: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Resize an image to the given dimensions."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if width <= 0 or height <= 0:
+        raise ValueError("Image dimensions must be positive")
+
+    return cv2.resize(image, (width, height))
+
+
+def convert_to_grayscale(image: np.ndarray) -> np.ndarray:
+    """Convert a BGR image to grayscale."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)

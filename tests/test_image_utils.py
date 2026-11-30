@@ -3,9 +3,11 @@ import numpy as np
 import pytest
 
 from opencv_practice.image_utils import (
+    convert_to_grayscale,
     create_blank_image,
     get_image_info,
     load_image,
+    resize_image,
     save_image,
 )
 
@@ -98,3 +100,62 @@ def test_load_missing_image(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         load_image(str(image_path))
+
+
+
+def test_resize_image():
+    image = create_blank_image(640, 480, color=(0, 255, 0))
+
+    resized = resize_image(image, 320, 240)
+
+    assert resized.shape == (240, 320, 3)
+    assert resized.dtype == np.uint8
+    assert np.all(resized == (0, 255, 0))
+    assert image.shape == (480, 640, 3)
+
+
+@pytest.mark.parametrize(
+    "width,height",
+    [(0, 100), (100, 0), (-1, 100), (100, -1)],
+)
+def test_resize_image_invalid_dimensions(width, height):
+    image = create_blank_image(100, 100)
+
+    with pytest.raises(ValueError):
+        resize_image(image, width, height)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_resize_empty_image(image):
+    with pytest.raises(ValueError):
+        resize_image(image, 100, 100)
+
+
+
+def test_convert_to_grayscale():
+    image = create_blank_image(100, 50, color=(255, 0, 0))
+
+    grayscale = convert_to_grayscale(image)
+
+    expected = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    assert grayscale.shape == (50, 100)
+    assert grayscale.dtype == np.uint8
+    assert np.array_equal(grayscale, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_convert_empty_image_to_grayscale(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        convert_to_grayscale(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((50, 100), dtype=np.uint8),
+        np.zeros((50, 100, 4), dtype=np.uint8),
+    ],
+)
+def test_convert_invalid_channels_to_grayscale(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        convert_to_grayscale(image)

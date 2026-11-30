@@ -36,18 +36,22 @@
 
 Модуль `opencv_practice.image_utils`:
 
+- `convert_to_grayscale()` — преобразование цветного BGR-изображения в оттенки серого.
 - `create_blank_image()` — создание пустого изображения с заданными размерами и цветом.
 - `get_image_info()` — получение размеров, количества каналов и типа данных изображения.
 - `save_image()` — сохранение изображения на диск.
 - `load_image()` — загрузка изображения с диска с обработкой ошибок.
+- `resize_image()` — изменение размера изображения.
 
 ## Пример использования
 
 ```python
 from opencv_practice.image_utils import (
+    convert_to_grayscale,
     create_blank_image,
     get_image_info,
     load_image,
+    resize_image,
     save_image,
 )
 
@@ -55,6 +59,12 @@ image = create_blank_image(640, 480, color=(255, 0, 0))
 save_image("outputs/example.png", image)
 
 loaded = load_image("outputs/example.png")
+resized = resize_image(loaded, 320, 240)
+save_image("outputs/resized.png", resized)
+
+grayscale = convert_to_grayscale(loaded)
+save_image("outputs/grayscale.png", grayscale)
+
 print(get_image_info(loaded))
 ```
 
@@ -66,7 +76,7 @@ print(get_image_info(loaded))
 
 Текущий результат:
 
-- 14 автоматических тестов.
+- 26 автоматических тестов.
 - 100% покрытия исходного кода.
 - Минимальный порог покрытия — 100%.
 
@@ -106,7 +116,7 @@ GitHub Actions автоматически запускает тесты при p
 - [x] Установка OpenCV 5
 - [x] Модуль базовых операций с изображениями
 - [x] Загрузка и сохранение изображений
-- [x] 14 автоматических тестов
+- [x] 26 автоматических тестов
 - [x] Покрытие кода 100%
 - [x] GitHub Actions CI
 - [ ] Практика с реальными изображениями
