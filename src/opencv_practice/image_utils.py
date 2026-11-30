@@ -84,3 +84,22 @@ def split_color_channels(image: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.
 
     blue, green, red = cv2.split(image)
     return blue, green, red
+
+
+def detect_edges(
+    image: np.ndarray,
+    threshold1: int = 100,
+    threshold2: int = 200,
+) -> np.ndarray:
+    """Detect image edges using the Canny algorithm."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if threshold1 < 0 or threshold2 < 0 or threshold1 >= threshold2:
+        raise ValueError("Thresholds must be non-negative and threshold1 < threshold2")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    return cv2.Canny(grayscale, threshold1, threshold2)

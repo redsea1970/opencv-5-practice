@@ -37,12 +37,13 @@
 Модуль `opencv_practice.image_utils`:
 
 - `convert_to_grayscale()` — преобразование цветного BGR-изображения в оттенки серого.
+- `detect_edges()` — обнаружение границ изображения алгоритмом Canny.
 - `create_blank_image()` — создание пустого изображения с заданными размерами и цветом.
 - `get_image_info()` — получение размеров, количества каналов и типа данных изображения.
 - `save_image()` — сохранение изображения на диск.
 - `load_image()` — загрузка изображения с диска с обработкой ошибок.
 - `resize_image()` — изменение размера изображения.
-- `split_color_channels()` — разделение BGR-изображения на синий, зелёный и красный каналы.
+- `split_color_channels()` — разделение BGR-изображения на синий, зелёный и красный каналы.
 
 ## Пример использования
 
@@ -50,6 +51,7 @@
 from opencv_practice.image_utils import (
     convert_to_grayscale,
     create_blank_image,
+    detect_edges,
     get_image_info,
     load_image,
     resize_image,
@@ -72,6 +74,9 @@ save_image("outputs/blue.png", blue)
 save_image("outputs/green.png", green)
 save_image("outputs/red.png", red)
 
+edges = detect_edges(loaded)
+save_image("outputs/edges.png", edges)
+
 print(get_image_info(loaded))
 ```
 
@@ -83,7 +88,7 @@ print(get_image_info(loaded))
 
 Текущий результат:
 
-- 31 автоматический тест.
+- 41 автоматический тест.
 - 100% покрытия исходного кода.
 - Минимальный порог покрытия — 100%.
 
@@ -123,8 +128,9 @@ GitHub Actions автоматически запускает тесты при p
 - [x] Установка OpenCV 5
 - [x] Модуль базовых операций с изображениями
 - [x] Загрузка и сохранение изображений
-- [x] 26 автоматических тестов
+- [x] 41 автоматический тест
 - [x] Покрытие кода 100%
+- [x] Обнаружение границ алгоритмом Canny
 - [x] GitHub Actions CI
 - [ ] Практика с реальными изображениями
 

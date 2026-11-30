@@ -5,6 +5,7 @@ import pytest
 from opencv_practice.image_utils import (
     convert_to_grayscale,
     create_blank_image,
+    detect_edges,
     get_image_info,
     load_image,
     resize_image,
@@ -191,3 +192,56 @@ def test_split_color_channels_empty_image(image):
 def test_split_color_channels_invalid_channels(image):
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         split_color_channels(image)
+
+
+def test_detect_edges():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    cv2.rectangle(image, (20, 20), (80, 80), (255, 255, 255), -1)
+
+    edges = detect_edges(image)
+
+    assert edges.shape == (100, 100)
+    assert edges.dtype == np.uint8
+    assert np.count_nonzero(edges) > 0
+
+
+def test_detect_edges_custom_thresholds():
+    image = np.zeros((50, 50, 3), dtype=np.uint8)
+    cv2.rectangle(image, (10, 10), (40, 40), (255, 255, 255), -1)
+
+    result = detect_edges(image, 50, 150)
+    expected = cv2.Canny(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), 50, 150)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_detect_edges_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        detect_edges(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_detect_edges_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        detect_edges(image)
+
+
+@pytest.mark.parametrize(
+    ("threshold1", "threshold2"),
+    [(-1, 100), (100, -1), (100, 100), (200, 100)],
+)
+def test_detect_edges_invalid_thresholds(threshold1, threshold2):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(
+        ValueError,
+        match="Thresholds must be non-negative and threshold1 < threshold2",
+    ):
+        detect_edges(image, threshold1, threshold2)
