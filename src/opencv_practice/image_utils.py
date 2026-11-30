@@ -72,3 +72,15 @@ def convert_to_grayscale(image: np.ndarray) -> np.ndarray:
         raise ValueError("Image must have 3 color channels")
 
     return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+
+def split_color_channels(image: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Split a BGR image into blue, green, and red channels."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    blue, green, red = cv2.split(image)
+    return blue, green, red

@@ -9,6 +9,7 @@ from opencv_practice.image_utils import (
     load_image,
     resize_image,
     save_image,
+    split_color_channels,
 )
 
 
@@ -159,3 +160,34 @@ def test_convert_empty_image_to_grayscale(image):
 def test_convert_invalid_channels_to_grayscale(image):
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         convert_to_grayscale(image)
+
+def test_split_color_channels():
+    image = np.zeros((50, 100, 3), dtype=np.uint8)
+    image[:] = (10, 20, 30)
+
+    blue, green, red = split_color_channels(image)
+
+    assert blue.shape == (50, 100)
+    assert green.shape == (50, 100)
+    assert red.shape == (50, 100)
+
+    assert np.all(blue == 10)
+    assert np.all(green == 20)
+    assert np.all(red == 30)
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_split_color_channels_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        split_color_channels(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((50, 100), dtype=np.uint8),
+        np.zeros((50, 100, 4), dtype=np.uint8),
+    ],
+)
+def test_split_color_channels_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        split_color_channels(image)

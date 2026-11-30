@@ -42,6 +42,7 @@
 - `save_image()` — сохранение изображения на диск.
 - `load_image()` — загрузка изображения с диска с обработкой ошибок.
 - `resize_image()` — изменение размера изображения.
+- `split_color_channels()` — разделение BGR-изображения на синий, зелёный и красный каналы.
 
 ## Пример использования
 
@@ -53,6 +54,7 @@ from opencv_practice.image_utils import (
     load_image,
     resize_image,
     save_image,
+    split_color_channels,
 )
 
 image = create_blank_image(640, 480, color=(255, 0, 0))
@@ -65,6 +67,11 @@ save_image("outputs/resized.png", resized)
 grayscale = convert_to_grayscale(loaded)
 save_image("outputs/grayscale.png", grayscale)
 
+blue, green, red = split_color_channels(loaded)
+save_image("outputs/blue.png", blue)
+save_image("outputs/green.png", green)
+save_image("outputs/red.png", red)
+
 print(get_image_info(loaded))
 ```
 
@@ -76,7 +83,7 @@ print(get_image_info(loaded))
 
 Текущий результат:
 
-- 26 автоматических тестов.
+- 31 автоматический тест.
 - 100% покрытия исходного кода.
 - Минимальный порог покрытия — 100%.
 
