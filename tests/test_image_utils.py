@@ -3,11 +3,15 @@ import numpy as np
 import pytest
 
 from opencv_practice.image_utils import (
+    bilateral_filter,
     convert_to_grayscale,
     create_blank_image,
     detect_edges,
+    gaussian_blur,
     get_image_info,
     load_image,
+    median_blur,
+    non_local_means_denoising,
     resize_image,
     save_image,
     split_color_channels,
@@ -245,3 +249,254 @@ def test_detect_edges_invalid_thresholds(threshold1, threshold2):
         match="Thresholds must be non-negative and threshold1 < threshold2",
     ):
         detect_edges(image, threshold1, threshold2)
+
+
+def test_gaussian_blur():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    cv2.rectangle(image, (20, 20), (80, 80), (255, 255, 255), -1)
+
+    blurred = gaussian_blur(image)
+    expected = cv2.GaussianBlur(image, (5, 5), 0)
+
+    assert blurred.shape == image.shape
+    assert blurred.dtype == np.uint8
+    np.testing.assert_array_equal(blurred, expected)
+
+
+def test_gaussian_blur_custom_kernel():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = gaussian_blur(image, (3, 7))
+    expected = cv2.GaussianBlur(image, (3, 7), 0)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_gaussian_blur_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        gaussian_blur(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_gaussian_blur_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        gaussian_blur(image)
+
+
+@pytest.mark.parametrize(
+    "kernel_size",
+    [
+        (0, 3),
+        (3, 0),
+        (-1, 3),
+        (3, -1),
+        (2, 3),
+        (3, 2),
+        (2, 2),
+        (3.5, 3),
+        ("3", 3),
+        (None, 3),
+        None,
+    ],
+)
+def test_gaussian_blur_invalid_kernel(kernel_size):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(
+        ValueError,
+        match="Kernel dimensions must be positive odd integers",
+    ):
+        gaussian_blur(image, kernel_size)
+
+
+def test_median_blur():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    image[20:80, 20:80] = 255
+    image[10, 10] = (255, 255, 255)
+
+    result = median_blur(image)
+    expected = cv2.medianBlur(image, 5)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_median_blur_custom_kernel():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = median_blur(image, 3)
+    expected = cv2.medianBlur(image, 3)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_median_blur_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        median_blur(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_median_blur_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        median_blur(image)
+
+
+@pytest.mark.parametrize("kernel_size", [0, -1, 2, 4, 2.5, None])
+def test_median_blur_invalid_kernel(kernel_size):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(
+        ValueError,
+        match="Kernel size must be a positive odd integer",
+    ):
+        median_blur(image, kernel_size)
+
+
+def test_bilateral_filter():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    image[20:80, 20:80] = 255
+
+    result = bilateral_filter(image)
+    expected = cv2.bilateralFilter(image, 9, 75, 75)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_bilateral_filter_custom_parameters():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = bilateral_filter(image, 5, 50, 50)
+    expected = cv2.bilateralFilter(image, 5, 50, 50)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_bilateral_filter_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        bilateral_filter(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_bilateral_filter_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        bilateral_filter(image)
+
+
+@pytest.mark.parametrize("diameter", [0, -1, 2.5, None])
+def test_bilateral_filter_invalid_diameter(diameter):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(ValueError, match="Diameter must be a positive integer"):
+        bilateral_filter(image, diameter)
+
+
+@pytest.mark.parametrize(
+    ("sigma_color", "sigma_space"),
+    [
+        (0, 75),
+        (-1, 75),
+        (75, 0),
+        (75, -1),
+    ],
+)
+def test_bilateral_filter_invalid_sigma(sigma_color, sigma_space):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(ValueError, match="Sigma values must be positive"):
+        bilateral_filter(image, 9, sigma_color, sigma_space)
+
+
+def test_non_local_means_denoising():
+    image = np.zeros((50, 50, 3), dtype=np.uint8)
+    image[10:40, 10:40] = 255
+
+    result = non_local_means_denoising(image)
+    expected = cv2.fastNlMeansDenoisingColored(image, None, 10, 10, 7, 21)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_non_local_means_denoising_custom_parameters():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = non_local_means_denoising(image, 5, 6, 3, 11)
+    expected = cv2.fastNlMeansDenoisingColored(image, None, 5, 6, 3, 11)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_non_local_means_denoising_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        non_local_means_denoising(image)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_non_local_means_denoising_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        non_local_means_denoising(image)
+
+
+@pytest.mark.parametrize(("h", "h_color"), [(-1, 10), (10, -1)])
+def test_non_local_means_denoising_invalid_strengths(h, h_color):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(
+        ValueError,
+        match="Denoising strengths must be non-negative",
+    ):
+        non_local_means_denoising(image, h, h_color)
+
+
+@pytest.mark.parametrize("window_size", [0, -1, 2, 4, 2.5, None])
+def test_non_local_means_denoising_invalid_template_window(window_size):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(
+        ValueError,
+        match="Template window size must be a positive odd integer",
+    ):
+        non_local_means_denoising(image, template_window_size=window_size)
+
+
+@pytest.mark.parametrize("window_size", [0, -1, 2, 4, 2.5, None])
+def test_non_local_means_denoising_invalid_search_window(window_size):
+    image = create_blank_image(10, 10)
+
+    with pytest.raises(
+        ValueError,
+        match="Search window size must be a positive odd integer",
+    ):
+        non_local_means_denoising(image, search_window_size=window_size)

@@ -103,3 +103,111 @@ def detect_edges(
 
     grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     return cv2.Canny(grayscale, threshold1, threshold2)
+
+def gaussian_blur(
+    image: np.ndarray,
+    kernel_size: tuple[int, int] = (5, 5),
+) -> np.ndarray:
+    """Apply Gaussian blur to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if (
+        not isinstance(kernel_size, tuple)
+        or len(kernel_size) != 2
+        or any(
+            not isinstance(size, int) or size <= 0 or size % 2 == 0
+            for size in kernel_size
+        )
+    ):
+        raise ValueError("Kernel dimensions must be positive odd integers")
+
+    return cv2.GaussianBlur(image, kernel_size, 0)
+
+
+def median_blur(
+    image: np.ndarray,
+    kernel_size: int = 5,
+) -> np.ndarray:
+    """Apply median blur to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(kernel_size, int) or kernel_size <= 0 or kernel_size % 2 == 0:
+        raise ValueError("Kernel size must be a positive odd integer")
+
+    return cv2.medianBlur(image, kernel_size)
+
+
+def bilateral_filter(
+    image: np.ndarray,
+    diameter: int = 9,
+    sigma_color: float = 75,
+    sigma_space: float = 75,
+) -> np.ndarray:
+    """Apply bilateral filtering to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(diameter, int) or diameter <= 0:
+        raise ValueError("Diameter must be a positive integer")
+
+    if sigma_color <= 0 or sigma_space <= 0:
+        raise ValueError("Sigma values must be positive")
+
+    return cv2.bilateralFilter(
+        image,
+        diameter,
+        sigma_color,
+        sigma_space,
+    )
+
+
+def non_local_means_denoising(
+    image: np.ndarray,
+    h: float = 10,
+    h_color: float = 10,
+    template_window_size: int = 7,
+    search_window_size: int = 21,
+) -> np.ndarray:
+    """Apply non-local means denoising to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if h < 0 or h_color < 0:
+        raise ValueError("Denoising strengths must be non-negative")
+
+    if (
+        not isinstance(template_window_size, int)
+        or template_window_size <= 0
+        or template_window_size % 2 == 0
+    ):
+        raise ValueError("Template window size must be a positive odd integer")
+
+    if (
+        not isinstance(search_window_size, int)
+        or search_window_size <= 0
+        or search_window_size % 2 == 0
+    ):
+        raise ValueError("Search window size must be a positive odd integer")
+
+    return cv2.fastNlMeansDenoisingColored(
+        image,
+        None,
+        h,
+        h_color,
+        template_window_size,
+        search_window_size,
+    )
