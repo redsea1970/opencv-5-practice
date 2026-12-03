@@ -39,6 +39,32 @@ def save_image(path: str, image: np.ndarray) -> bool:
         raise ValueError("Image must not be empty")
 
     return cv2.imwrite(path, image)
+def opening_image(
+    image: np.ndarray,
+    kernel_size: int = 5,
+    iterations: int = 1,
+) -> np.ndarray:
+    """Apply morphological opening to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(kernel_size, int) or kernel_size <= 0:
+        raise ValueError("Kernel size must be a positive integer")
+
+    if not isinstance(iterations, int) or iterations <= 0:
+        raise ValueError("Iterations must be a positive integer")
+
+    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
+
+    return cv2.morphologyEx(
+        image,
+        cv2.MORPH_OPEN,
+        kernel,
+        iterations=iterations,
+    )
 
 
 def load_image(path: str) -> np.ndarray:
@@ -210,4 +236,75 @@ def non_local_means_denoising(
         h_color,
         template_window_size,
         search_window_size,
+    )
+def erode_image(
+    image: np.ndarray,
+    kernel_size: int = 5,
+    iterations: int = 1,
+) -> np.ndarray:
+    """Apply morphological erosion to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if (
+        not isinstance(kernel_size, int)
+        or kernel_size <= 0
+    ):
+        raise ValueError("Kernel size must be a positive integer")
+
+    if not isinstance(iterations, int) or iterations <= 0:
+        raise ValueError("Iterations must be a positive integer")
+
+    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
+
+    return cv2.erode(image, kernel, iterations=iterations)
+def dilate_image(
+    image: np.ndarray,
+    kernel_size: int = 5,
+    iterations: int = 1,
+) -> np.ndarray:
+    """Apply morphological dilation to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(kernel_size, int) or kernel_size <= 0:
+        raise ValueError("Kernel size must be a positive integer")
+
+    if not isinstance(iterations, int) or iterations <= 0:
+        raise ValueError("Iterations must be a positive integer")
+
+    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
+
+    return cv2.dilate(image, kernel, iterations=iterations)
+def closing_image(
+    image: np.ndarray,
+    kernel_size: int = 5,
+    iterations: int = 1,
+) -> np.ndarray:
+    """Apply morphological closing to a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(kernel_size, int) or kernel_size <= 0:
+        raise ValueError("Kernel size must be a positive integer")
+
+    if not isinstance(iterations, int) or iterations <= 0:
+        raise ValueError("Iterations must be a positive integer")
+
+    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
+
+    return cv2.morphologyEx(
+        image,
+        cv2.MORPH_CLOSE,
+        kernel,
+        iterations=iterations,
     )

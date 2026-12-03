@@ -5,13 +5,17 @@ import pytest
 from opencv_practice.image_utils import (
     bilateral_filter,
     convert_to_grayscale,
+    closing_image,
     create_blank_image,
     detect_edges,
+    dilate_image,
+    erode_image,
     gaussian_blur,
     get_image_info,
     load_image,
     median_blur,
     non_local_means_denoising,
+    opening_image,
     resize_image,
     save_image,
     split_color_channels,
@@ -500,3 +504,281 @@ def test_non_local_means_denoising_invalid_search_window(window_size):
         match="Search window size must be a positive odd integer",
     ):
         non_local_means_denoising(image, search_window_size=window_size)
+def test_erode_image_default():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+    image[10:40, 10:40] = (0, 0, 0)
+
+    result = erode_image(image)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.erode(image, kernel, iterations=1)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_erode_image_custom_kernel():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = erode_image(image, kernel_size=3)
+
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    expected = cv2.erode(image, kernel, iterations=1)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_erode_image_custom_iterations():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = erode_image(image, iterations=2)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.erode(image, kernel, iterations=2)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_erode_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        erode_image(image)
+
+
+def test_erode_image_invalid_channels():
+    image = np.zeros((50, 50), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        erode_image(image)
+
+
+@pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
+def test_erode_image_invalid_kernel(kernel_size):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
+        erode_image(image, kernel_size=kernel_size)
+
+
+@pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
+def test_erode_image_invalid_iterations(iterations):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Iterations must be a positive integer"):
+        erode_image(image, iterations=iterations)
+def test_dilate_image_default():
+    image = create_blank_image(50, 50)
+    image[20:30, 20:30] = (255, 255, 255)
+
+    result = dilate_image(image)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.dilate(image, kernel, iterations=1)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_dilate_image_custom_kernel():
+    image = create_blank_image(50, 50)
+    image[20:30, 20:30] = (255, 255, 255)
+
+    result = dilate_image(image, kernel_size=3)
+
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    expected = cv2.dilate(image, kernel, iterations=1)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_dilate_image_custom_iterations():
+    image = create_blank_image(50, 50)
+    image[20:30, 20:30] = (255, 255, 255)
+
+    result = dilate_image(image, iterations=2)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.dilate(image, kernel, iterations=2)
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_dilate_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        dilate_image(image)
+
+
+def test_dilate_image_invalid_channels():
+    image = np.zeros((50, 50), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        dilate_image(image)
+
+
+@pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
+def test_dilate_image_invalid_kernel(kernel_size):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
+        dilate_image(image, kernel_size=kernel_size)
+
+
+@pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
+def test_dilate_image_invalid_iterations(iterations):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Iterations must be a positive integer"):
+        dilate_image(image, iterations=iterations)
+def test_opening_image_default():
+    image = create_blank_image(50, 50)
+    image[10:40, 10:40] = (255, 255, 255)
+    image[2:4, 2:4] = (255, 255, 255)
+
+    result = opening_image(image)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_OPEN,
+        kernel,
+        iterations=1,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_opening_image_custom_kernel():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = opening_image(image, kernel_size=3)
+
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_OPEN,
+        kernel,
+        iterations=1,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_opening_image_custom_iterations():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = opening_image(image, iterations=2)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_OPEN,
+        kernel,
+        iterations=2,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_opening_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        opening_image(image)
+
+
+def test_opening_image_invalid_channels():
+    image = np.zeros((50, 50), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        opening_image(image)
+
+
+@pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
+def test_opening_image_invalid_kernel(kernel_size):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
+        opening_image(image, kernel_size=kernel_size)
+
+
+@pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
+def test_opening_image_invalid_iterations(iterations):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Iterations must be a positive integer"):
+        opening_image(image, iterations=iterations)
+def test_closing_image_default():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+    image[20:30, 20:30] = (0, 0, 0)
+    image[23:25, 23:25] = (255, 255, 255)
+
+    result = closing_image(image)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_CLOSE,
+        kernel,
+        iterations=1,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_closing_image_custom_kernel():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = closing_image(image, kernel_size=3)
+
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_CLOSE,
+        kernel,
+        iterations=1,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_closing_image_custom_iterations():
+    image = create_blank_image(50, 50, color=(255, 255, 255))
+
+    result = closing_image(image, iterations=2)
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    expected = cv2.morphologyEx(
+        image,
+        cv2.MORPH_CLOSE,
+        kernel,
+        iterations=2,
+    )
+
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_closing_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        closing_image(image)
+
+
+def test_closing_image_invalid_channels():
+    image = np.zeros((50, 50), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        closing_image(image)
+
+
+@pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
+def test_closing_image_invalid_kernel(kernel_size):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
+        closing_image(image, kernel_size=kernel_size)
+
+
+@pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
+def test_closing_image_invalid_iterations(iterations):
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Iterations must be a positive integer"):
+        closing_image(image, iterations=iterations)
