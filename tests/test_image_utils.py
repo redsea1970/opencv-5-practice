@@ -3,13 +3,19 @@ import numpy as np
 import pytest
 
 from opencv_practice.image_utils import (
+    approximate_contour,
     bilateral_filter,
+    contour_area,
+    contour_perimeter,
     convert_to_grayscale,
+    convex_hull,
     closing_image,
     create_blank_image,
+    draw_contours,
     detect_edges,
     dilate_image,
     erode_image,
+    find_contours,
     gaussian_blur,
     get_image_info,
     load_image,
@@ -782,3 +788,204 @@ def test_closing_image_invalid_iterations(iterations):
 
     with pytest.raises(ValueError, match="Iterations must be a positive integer"):
         closing_image(image, iterations=iterations)
+def test_find_contours_detects_rectangle():
+    image = np.zeros((100, 100), dtype=np.uint8)
+    cv2.rectangle(image, (20, 20), (80, 80), 255, -1)
+
+    contours, hierarchy = find_contours(image)
+
+    assert len(contours) == 1
+    assert hierarchy is not None
+    assert cv2.contourArea(contours[0]) > 0
+
+
+def test_find_contours_empty_image():
+    image = np.zeros((100, 100), dtype=np.uint8)
+
+    contours, hierarchy = find_contours(image)
+
+    assert len(contours) == 0
+    assert hierarchy is None
+
+
+def test_find_contours_rejects_color_image():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="single-channel"):
+        find_contours(image)
+
+
+def test_find_contours_rejects_empty_input():
+    with pytest.raises(ValueError, match="must not be empty"):
+        find_contours(np.array([], dtype=np.uint8))
+def test_draw_contours_draws_on_copy():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    gray = np.zeros((100, 100), dtype=np.uint8)
+    cv2.rectangle(gray, (20, 20), (80, 80), 255, -1)
+    contours, _ = find_contours(gray)
+
+    result = draw_contours(image, contours)
+
+    assert result.shape == image.shape
+    assert np.any(result != 0)
+    assert np.all(image == 0)
+
+
+def test_draw_contours_empty_list():
+    image = np.zeros((50, 50, 3), dtype=np.uint8)
+
+    result = draw_contours(image, [])
+
+    np.testing.assert_array_equal(result, image)
+    assert result is not image
+
+
+def test_draw_contours_rejects_grayscale():
+    image = np.zeros((50, 50), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="3 color channels"):
+        draw_contours(image, [])
+
+
+def test_draw_contours_rejects_empty_image():
+    with pytest.raises(ValueError, match="must not be empty"):
+        draw_contours(np.array([], dtype=np.uint8), [])
+
+
+def test_draw_contours_rejects_invalid_thickness():
+    image = np.zeros((50, 50, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="positive integer"):
+        draw_contours(image, [], thickness=0)
+def test_contour_area():
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    assert contour_area(contour) == 3600.0
+
+
+def test_contour_area_zero():
+    contour = np.array(
+        [[[10, 10]], [[20, 20]], [[30, 30]]],
+        dtype=np.int32,
+    )
+
+    assert contour_area(contour) == 0.0
+
+
+def test_contour_area_rejects_empty_contour():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        contour_area(np.array([], dtype=np.int32))
+
+
+def test_contour_area_rejects_none():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        contour_area(None)
+def test_contour_perimeter():
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    assert contour_perimeter(contour) == 240.0
+
+
+def test_contour_perimeter_open_contour():
+    contour = np.array(
+        [[[10, 10]], [[20, 10]], [[20, 20]]],
+        dtype=np.int32,
+    )
+
+    assert contour_perimeter(contour) == pytest.approx(20 + 10 * np.sqrt(2))
+
+
+def test_contour_perimeter_rejects_empty_contour():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        contour_perimeter(np.array([], dtype=np.int32))
+
+
+def test_contour_perimeter_rejects_none():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        contour_perimeter(None)
+def test_approximate_contour_reduces_points():
+    contour = np.array(
+        [
+            [[20, 20]],
+            [[40, 20]],
+            [[60, 20]],
+            [[80, 20]],
+            [[80, 40]],
+            [[80, 60]],
+            [[80, 80]],
+            [[60, 80]],
+            [[40, 80]],
+            [[20, 80]],
+            [[20, 60]],
+            [[20, 40]],
+        ],
+        dtype=np.int32,
+    )
+
+    result = approximate_contour(contour)
+
+    assert len(result) == 4
+
+
+def test_approximate_contour_preserves_rectangle_area():
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    result = approximate_contour(contour)
+
+    assert cv2.contourArea(result) == 3600.0
+
+
+def test_approximate_contour_rejects_empty_contour():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        approximate_contour(np.array([], dtype=np.int32))
+
+
+@pytest.mark.parametrize("epsilon", [0, -0.1, "invalid", None])
+def test_approximate_contour_rejects_invalid_epsilon(epsilon):
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    with pytest.raises(ValueError, match="Epsilon must be a positive number"):
+        approximate_contour(contour, epsilon)
+def test_convex_hull():
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[50, 50]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    result = convex_hull(contour)
+
+    assert len(result) == 4
+    assert cv2.contourArea(result) >= cv2.contourArea(contour)
+
+
+def test_convex_hull_of_convex_contour():
+    contour = np.array(
+        [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
+        dtype=np.int32,
+    )
+
+    result = convex_hull(contour)
+
+    assert cv2.contourArea(result) == 3600.0
+
+
+def test_convex_hull_rejects_empty_contour():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        convex_hull(np.array([], dtype=np.int32))
+
+
+def test_convex_hull_rejects_none():
+    with pytest.raises(ValueError, match="Contour must not be empty"):
+        convex_hull(None)

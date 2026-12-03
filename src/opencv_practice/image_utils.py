@@ -308,3 +308,73 @@ def closing_image(
         kernel,
         iterations=iterations,
     )
+def find_contours(
+    image: np.ndarray,
+    mode: int = cv2.RETR_EXTERNAL,
+    method: int = cv2.CHAIN_APPROX_SIMPLE,
+) -> tuple[list[np.ndarray], np.ndarray | None]:
+    """Find contours in a single-channel image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    contours, hierarchy = cv2.findContours(
+        image.copy(),
+        mode,
+        method,
+    )
+
+    return contours, hierarchy
+def draw_contours(
+    image: np.ndarray,
+    contours: list[np.ndarray],
+    color: tuple[int, int, int] = (0, 255, 0),
+    thickness: int = 2,
+) -> np.ndarray:
+    """Draw contours on a copy of a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if not isinstance(thickness, int) or thickness <= 0:
+        raise ValueError("Thickness must be a positive integer")
+
+    result = image.copy()
+    cv2.drawContours(result, contours, -1, color, thickness)
+
+    return result
+def contour_area(contour: np.ndarray) -> float:
+    """Calculate the area of a contour."""
+    if contour is None or contour.size == 0:
+        raise ValueError("Contour must not be empty")
+
+    return float(cv2.contourArea(contour))
+def contour_perimeter(contour: np.ndarray) -> float:
+    """Calculate the perimeter of a contour."""
+    if contour is None or contour.size == 0:
+        raise ValueError("Contour must not be empty")
+
+    return float(cv2.arcLength(contour, True))
+def approximate_contour(
+    contour: np.ndarray,
+    epsilon: float = 0.02,
+) -> np.ndarray:
+    """Approximate a contour using the Douglas-Peucker algorithm."""
+    if contour is None or contour.size == 0:
+        raise ValueError("Contour must not be empty")
+
+    if not isinstance(epsilon, (int, float)) or epsilon <= 0:
+        raise ValueError("Epsilon must be a positive number")
+
+    perimeter = cv2.arcLength(contour, True)
+    return cv2.approxPolyDP(contour, epsilon * perimeter, True)
+def convex_hull(contour: np.ndarray) -> np.ndarray:
+    """Calculate the convex hull of a contour."""
+    if contour is None or contour.size == 0:
+        raise ValueError("Contour must not be empty")
+
+    return cv2.convexHull(contour)
