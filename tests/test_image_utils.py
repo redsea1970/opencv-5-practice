@@ -7,6 +7,8 @@ from opencv_practice.image_utils import (
     adaptive_threshold,
     bilateral_filter,
     binary_threshold,
+    calculate_grayscale_histogram,
+    calculate_color_histograms,
     contour_area,
     contour_perimeter,
     convert_to_grayscale,
@@ -17,6 +19,7 @@ from opencv_practice.image_utils import (
     detect_edges,
     dilate_image,
     erode_image,
+    equalize_histogram,
     find_contours,
     gaussian_blur,
     get_image_info,
@@ -32,6 +35,7 @@ from opencv_practice.image_utils import (
 
 
 def test_create_blank_image():
+
     image = create_blank_image(640, 480)
 
     assert image.shape == (480, 640, 3)
@@ -40,6 +44,7 @@ def test_create_blank_image():
 
 
 def test_create_colored_image():
+
     image = create_blank_image(100, 50, color=(255, 0, 0))
 
     assert image.shape == (50, 100, 3)
@@ -51,11 +56,13 @@ def test_create_colored_image():
     [(0, 100), (100, 0), (-1, 100), (100, -1)],
 )
 def test_invalid_dimensions(width, height):
+
     with pytest.raises(ValueError):
         create_blank_image(width, height)
 
 
 def test_get_image_info():
+
     image = create_blank_image(320, 240)
 
     info = get_image_info(image)
@@ -69,6 +76,7 @@ def test_get_image_info():
 
 
 def test_save_image(tmp_path):
+
     image = create_blank_image(64, 48, color=(0, 255, 0))
     image_path = tmp_path / "test_image.png"
 
@@ -80,11 +88,13 @@ def test_save_image(tmp_path):
 
 
 def test_save_empty_image():
+
     with pytest.raises(ValueError):
         save_image("empty.png", np.array([]))
 
 
 def test_get_grayscale_image_info():
+
     image = np.zeros((100, 200), dtype=np.uint8)
 
     info = get_image_info(image)
@@ -99,11 +109,13 @@ def test_get_grayscale_image_info():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_get_empty_image_info(image):
+
     with pytest.raises(ValueError):
         get_image_info(image)
 
 
 def test_load_image(tmp_path):
+
     image = create_blank_image(64, 48, color=(0, 255, 0))
     image_path = tmp_path / "test_load.png"
     cv2.imwrite(str(image_path), image)
@@ -115,6 +127,7 @@ def test_load_image(tmp_path):
 
 
 def test_load_missing_image(tmp_path):
+
     image_path = tmp_path / "missing.png"
 
     with pytest.raises(FileNotFoundError):
@@ -123,6 +136,7 @@ def test_load_missing_image(tmp_path):
 
 
 def test_resize_image():
+
     image = create_blank_image(640, 480, color=(0, 255, 0))
 
     resized = resize_image(image, 320, 240)
@@ -138,6 +152,7 @@ def test_resize_image():
     [(0, 100), (100, 0), (-1, 100), (100, -1)],
 )
 def test_resize_image_invalid_dimensions(width, height):
+
     image = create_blank_image(100, 100)
 
     with pytest.raises(ValueError):
@@ -146,12 +161,14 @@ def test_resize_image_invalid_dimensions(width, height):
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_resize_empty_image(image):
+
     with pytest.raises(ValueError):
         resize_image(image, 100, 100)
 
 
 
 def test_convert_to_grayscale():
+
     image = create_blank_image(100, 50, color=(255, 0, 0))
 
     grayscale = convert_to_grayscale(image)
@@ -164,6 +181,7 @@ def test_convert_to_grayscale():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_convert_empty_image_to_grayscale(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         convert_to_grayscale(image)
 
@@ -176,10 +194,12 @@ def test_convert_empty_image_to_grayscale(image):
     ],
 )
 def test_convert_invalid_channels_to_grayscale(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         convert_to_grayscale(image)
 
 def test_split_color_channels():
+
     image = np.zeros((50, 100, 3), dtype=np.uint8)
     image[:] = (10, 20, 30)
 
@@ -195,6 +215,7 @@ def test_split_color_channels():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_split_color_channels_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         split_color_channels(image)
 
@@ -207,11 +228,13 @@ def test_split_color_channels_empty_image(image):
     ],
 )
 def test_split_color_channels_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         split_color_channels(image)
 
 
 def test_detect_edges():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
     cv2.rectangle(image, (20, 20), (80, 80), (255, 255, 255), -1)
 
@@ -223,6 +246,7 @@ def test_detect_edges():
 
 
 def test_detect_edges_custom_thresholds():
+
     image = np.zeros((50, 50, 3), dtype=np.uint8)
     cv2.rectangle(image, (10, 10), (40, 40), (255, 255, 255), -1)
 
@@ -234,6 +258,7 @@ def test_detect_edges_custom_thresholds():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_detect_edges_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         detect_edges(image)
 
@@ -246,6 +271,7 @@ def test_detect_edges_empty_image(image):
     ],
 )
 def test_detect_edges_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         detect_edges(image)
 
@@ -255,6 +281,7 @@ def test_detect_edges_invalid_channels(image):
     [(-1, 100), (100, -1), (100, 100), (200, 100)],
 )
 def test_detect_edges_invalid_thresholds(threshold1, threshold2):
+
     image = np.zeros((10, 10, 3), dtype=np.uint8)
 
     with pytest.raises(
@@ -265,6 +292,7 @@ def test_detect_edges_invalid_thresholds(threshold1, threshold2):
 
 
 def test_gaussian_blur():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
     cv2.rectangle(image, (20, 20), (80, 80), (255, 255, 255), -1)
 
@@ -277,6 +305,7 @@ def test_gaussian_blur():
 
 
 def test_gaussian_blur_custom_kernel():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = gaussian_blur(image, (3, 7))
@@ -287,6 +316,7 @@ def test_gaussian_blur_custom_kernel():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_gaussian_blur_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         gaussian_blur(image)
 
@@ -299,6 +329,7 @@ def test_gaussian_blur_empty_image(image):
     ],
 )
 def test_gaussian_blur_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         gaussian_blur(image)
 
@@ -320,6 +351,7 @@ def test_gaussian_blur_invalid_channels(image):
     ],
 )
 def test_gaussian_blur_invalid_kernel(kernel_size):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(
@@ -330,6 +362,7 @@ def test_gaussian_blur_invalid_kernel(kernel_size):
 
 
 def test_median_blur():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
     image[20:80, 20:80] = 255
     image[10, 10] = (255, 255, 255)
@@ -343,6 +376,7 @@ def test_median_blur():
 
 
 def test_median_blur_custom_kernel():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = median_blur(image, 3)
@@ -353,6 +387,7 @@ def test_median_blur_custom_kernel():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_median_blur_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         median_blur(image)
 
@@ -365,12 +400,14 @@ def test_median_blur_empty_image(image):
     ],
 )
 def test_median_blur_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         median_blur(image)
 
 
 @pytest.mark.parametrize("kernel_size", [0, -1, 2, 4, 2.5, None])
 def test_median_blur_invalid_kernel(kernel_size):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(
@@ -381,6 +418,7 @@ def test_median_blur_invalid_kernel(kernel_size):
 
 
 def test_bilateral_filter():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
     image[20:80, 20:80] = 255
 
@@ -393,6 +431,7 @@ def test_bilateral_filter():
 
 
 def test_bilateral_filter_custom_parameters():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = bilateral_filter(image, 5, 50, 50)
@@ -403,6 +442,7 @@ def test_bilateral_filter_custom_parameters():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_bilateral_filter_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         bilateral_filter(image)
 
@@ -415,12 +455,14 @@ def test_bilateral_filter_empty_image(image):
     ],
 )
 def test_bilateral_filter_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         bilateral_filter(image)
 
 
 @pytest.mark.parametrize("diameter", [0, -1, 2.5, None])
 def test_bilateral_filter_invalid_diameter(diameter):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(ValueError, match="Diameter must be a positive integer"):
@@ -437,6 +479,7 @@ def test_bilateral_filter_invalid_diameter(diameter):
     ],
 )
 def test_bilateral_filter_invalid_sigma(sigma_color, sigma_space):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(ValueError, match="Sigma values must be positive"):
@@ -444,6 +487,7 @@ def test_bilateral_filter_invalid_sigma(sigma_color, sigma_space):
 
 
 def test_non_local_means_denoising():
+
     image = np.zeros((50, 50, 3), dtype=np.uint8)
     image[10:40, 10:40] = 255
 
@@ -456,6 +500,7 @@ def test_non_local_means_denoising():
 
 
 def test_non_local_means_denoising_custom_parameters():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = non_local_means_denoising(image, 5, 6, 3, 11)
@@ -466,6 +511,7 @@ def test_non_local_means_denoising_custom_parameters():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_non_local_means_denoising_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         non_local_means_denoising(image)
 
@@ -478,12 +524,14 @@ def test_non_local_means_denoising_empty_image(image):
     ],
 )
 def test_non_local_means_denoising_invalid_channels(image):
+
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         non_local_means_denoising(image)
 
 
 @pytest.mark.parametrize(("h", "h_color"), [(-1, 10), (10, -1)])
 def test_non_local_means_denoising_invalid_strengths(h, h_color):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(
@@ -495,6 +543,7 @@ def test_non_local_means_denoising_invalid_strengths(h, h_color):
 
 @pytest.mark.parametrize("window_size", [0, -1, 2, 4, 2.5, None])
 def test_non_local_means_denoising_invalid_template_window(window_size):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(
@@ -506,6 +555,7 @@ def test_non_local_means_denoising_invalid_template_window(window_size):
 
 @pytest.mark.parametrize("window_size", [0, -1, 2, 4, 2.5, None])
 def test_non_local_means_denoising_invalid_search_window(window_size):
+
     image = create_blank_image(10, 10)
 
     with pytest.raises(
@@ -514,6 +564,7 @@ def test_non_local_means_denoising_invalid_search_window(window_size):
     ):
         non_local_means_denoising(image, search_window_size=window_size)
 def test_erode_image_default():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
     image[10:40, 10:40] = (0, 0, 0)
 
@@ -526,6 +577,7 @@ def test_erode_image_default():
 
 
 def test_erode_image_custom_kernel():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = erode_image(image, kernel_size=3)
@@ -537,6 +589,7 @@ def test_erode_image_custom_kernel():
 
 
 def test_erode_image_custom_iterations():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = erode_image(image, iterations=2)
@@ -549,11 +602,13 @@ def test_erode_image_custom_iterations():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_erode_image_empty(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         erode_image(image)
 
 
 def test_erode_image_invalid_channels():
+
     image = np.zeros((50, 50), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
@@ -562,6 +617,7 @@ def test_erode_image_invalid_channels():
 
 @pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
 def test_erode_image_invalid_kernel(kernel_size):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
@@ -570,11 +626,13 @@ def test_erode_image_invalid_kernel(kernel_size):
 
 @pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
 def test_erode_image_invalid_iterations(iterations):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Iterations must be a positive integer"):
         erode_image(image, iterations=iterations)
 def test_dilate_image_default():
+
     image = create_blank_image(50, 50)
     image[20:30, 20:30] = (255, 255, 255)
 
@@ -587,6 +645,7 @@ def test_dilate_image_default():
 
 
 def test_dilate_image_custom_kernel():
+
     image = create_blank_image(50, 50)
     image[20:30, 20:30] = (255, 255, 255)
 
@@ -599,6 +658,7 @@ def test_dilate_image_custom_kernel():
 
 
 def test_dilate_image_custom_iterations():
+
     image = create_blank_image(50, 50)
     image[20:30, 20:30] = (255, 255, 255)
 
@@ -612,11 +672,13 @@ def test_dilate_image_custom_iterations():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_dilate_image_empty(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         dilate_image(image)
 
 
 def test_dilate_image_invalid_channels():
+
     image = np.zeros((50, 50), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
@@ -625,6 +687,7 @@ def test_dilate_image_invalid_channels():
 
 @pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
 def test_dilate_image_invalid_kernel(kernel_size):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
@@ -633,11 +696,13 @@ def test_dilate_image_invalid_kernel(kernel_size):
 
 @pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
 def test_dilate_image_invalid_iterations(iterations):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Iterations must be a positive integer"):
         dilate_image(image, iterations=iterations)
 def test_opening_image_default():
+
     image = create_blank_image(50, 50)
     image[10:40, 10:40] = (255, 255, 255)
     image[2:4, 2:4] = (255, 255, 255)
@@ -656,6 +721,7 @@ def test_opening_image_default():
 
 
 def test_opening_image_custom_kernel():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = opening_image(image, kernel_size=3)
@@ -672,6 +738,7 @@ def test_opening_image_custom_kernel():
 
 
 def test_opening_image_custom_iterations():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = opening_image(image, iterations=2)
@@ -689,11 +756,13 @@ def test_opening_image_custom_iterations():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_opening_image_empty(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         opening_image(image)
 
 
 def test_opening_image_invalid_channels():
+
     image = np.zeros((50, 50), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
@@ -702,6 +771,7 @@ def test_opening_image_invalid_channels():
 
 @pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
 def test_opening_image_invalid_kernel(kernel_size):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
@@ -710,11 +780,13 @@ def test_opening_image_invalid_kernel(kernel_size):
 
 @pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
 def test_opening_image_invalid_iterations(iterations):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Iterations must be a positive integer"):
         opening_image(image, iterations=iterations)
 def test_closing_image_default():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
     image[20:30, 20:30] = (0, 0, 0)
     image[23:25, 23:25] = (255, 255, 255)
@@ -733,6 +805,7 @@ def test_closing_image_default():
 
 
 def test_closing_image_custom_kernel():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = closing_image(image, kernel_size=3)
@@ -749,6 +822,7 @@ def test_closing_image_custom_kernel():
 
 
 def test_closing_image_custom_iterations():
+
     image = create_blank_image(50, 50, color=(255, 255, 255))
 
     result = closing_image(image, iterations=2)
@@ -766,11 +840,13 @@ def test_closing_image_custom_iterations():
 
 @pytest.mark.parametrize("image", [None, np.array([])])
 def test_closing_image_empty(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         closing_image(image)
 
 
 def test_closing_image_invalid_channels():
+
     image = np.zeros((50, 50), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
@@ -779,6 +855,7 @@ def test_closing_image_invalid_channels():
 
 @pytest.mark.parametrize("kernel_size", [0, -1, 2.5, None])
 def test_closing_image_invalid_kernel(kernel_size):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Kernel size must be a positive integer"):
@@ -787,11 +864,13 @@ def test_closing_image_invalid_kernel(kernel_size):
 
 @pytest.mark.parametrize("iterations", [0, -1, 1.5, None])
 def test_closing_image_invalid_iterations(iterations):
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Iterations must be a positive integer"):
         closing_image(image, iterations=iterations)
 def test_find_contours_detects_rectangle():
+
     image = np.zeros((100, 100), dtype=np.uint8)
     cv2.rectangle(image, (20, 20), (80, 80), 255, -1)
 
@@ -803,6 +882,7 @@ def test_find_contours_detects_rectangle():
 
 
 def test_find_contours_empty_image():
+
     image = np.zeros((100, 100), dtype=np.uint8)
 
     contours, hierarchy = find_contours(image)
@@ -812,6 +892,7 @@ def test_find_contours_empty_image():
 
 
 def test_find_contours_rejects_color_image():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="single-channel"):
@@ -819,9 +900,11 @@ def test_find_contours_rejects_color_image():
 
 
 def test_find_contours_rejects_empty_input():
+
     with pytest.raises(ValueError, match="must not be empty"):
         find_contours(np.array([], dtype=np.uint8))
 def test_draw_contours_draws_on_copy():
+
     image = np.zeros((100, 100, 3), dtype=np.uint8)
     gray = np.zeros((100, 100), dtype=np.uint8)
     cv2.rectangle(gray, (20, 20), (80, 80), 255, -1)
@@ -835,6 +918,7 @@ def test_draw_contours_draws_on_copy():
 
 
 def test_draw_contours_empty_list():
+
     image = np.zeros((50, 50, 3), dtype=np.uint8)
 
     result = draw_contours(image, [])
@@ -844,6 +928,7 @@ def test_draw_contours_empty_list():
 
 
 def test_draw_contours_rejects_grayscale():
+
     image = np.zeros((50, 50), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="3 color channels"):
@@ -851,16 +936,19 @@ def test_draw_contours_rejects_grayscale():
 
 
 def test_draw_contours_rejects_empty_image():
+
     with pytest.raises(ValueError, match="must not be empty"):
         draw_contours(np.array([], dtype=np.uint8), [])
 
 
 def test_draw_contours_rejects_invalid_thickness():
+
     image = np.zeros((50, 50, 3), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="positive integer"):
         draw_contours(image, [], thickness=0)
 def test_contour_area():
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -870,6 +958,7 @@ def test_contour_area():
 
 
 def test_contour_area_zero():
+
     contour = np.array(
         [[[10, 10]], [[20, 20]], [[30, 30]]],
         dtype=np.int32,
@@ -879,14 +968,17 @@ def test_contour_area_zero():
 
 
 def test_contour_area_rejects_empty_contour():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         contour_area(np.array([], dtype=np.int32))
 
 
 def test_contour_area_rejects_none():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         contour_area(None)
 def test_contour_perimeter():
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -896,6 +988,7 @@ def test_contour_perimeter():
 
 
 def test_contour_perimeter_open_contour():
+
     contour = np.array(
         [[[10, 10]], [[20, 10]], [[20, 20]]],
         dtype=np.int32,
@@ -905,14 +998,17 @@ def test_contour_perimeter_open_contour():
 
 
 def test_contour_perimeter_rejects_empty_contour():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         contour_perimeter(np.array([], dtype=np.int32))
 
 
 def test_contour_perimeter_rejects_none():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         contour_perimeter(None)
 def test_approximate_contour_reduces_points():
+
     contour = np.array(
         [
             [[20, 20]],
@@ -937,6 +1033,7 @@ def test_approximate_contour_reduces_points():
 
 
 def test_approximate_contour_preserves_rectangle_area():
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -948,12 +1045,14 @@ def test_approximate_contour_preserves_rectangle_area():
 
 
 def test_approximate_contour_rejects_empty_contour():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         approximate_contour(np.array([], dtype=np.int32))
 
 
 @pytest.mark.parametrize("epsilon", [0, -0.1, "invalid", None])
 def test_approximate_contour_rejects_invalid_epsilon(epsilon):
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -962,6 +1061,7 @@ def test_approximate_contour_rejects_invalid_epsilon(epsilon):
     with pytest.raises(ValueError, match="Epsilon must be a positive number"):
         approximate_contour(contour, epsilon)
 def test_convex_hull():
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[50, 50]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -974,6 +1074,7 @@ def test_convex_hull():
 
 
 def test_convex_hull_of_convex_contour():
+
     contour = np.array(
         [[[20, 20]], [[80, 20]], [[80, 80]], [[20, 80]]],
         dtype=np.int32,
@@ -985,14 +1086,17 @@ def test_convex_hull_of_convex_contour():
 
 
 def test_convex_hull_rejects_empty_contour():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         convex_hull(np.array([], dtype=np.int32))
 
 
 def test_convex_hull_rejects_none():
+
     with pytest.raises(ValueError, match="Contour must not be empty"):
         convex_hull(None)
 def test_binary_threshold():
+
     image = np.array([[0, 100, 150, 255]], dtype=np.uint8)
 
     result = binary_threshold(image)
@@ -1002,6 +1106,7 @@ def test_binary_threshold():
 
 
 def test_binary_threshold_custom_parameters():
+
     image = np.array([[50, 100, 150, 200]], dtype=np.uint8)
 
     result = binary_threshold(image, threshold=100, max_value=200)
@@ -1012,11 +1117,13 @@ def test_binary_threshold_custom_parameters():
 
 @pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
 def test_binary_threshold_rejects_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         binary_threshold(image)
 
 
 def test_binary_threshold_rejects_color_image():
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Image must be single-channel"):
@@ -1025,6 +1132,7 @@ def test_binary_threshold_rejects_color_image():
 
 @pytest.mark.parametrize("threshold", [-1, 256, "invalid", None])
 def test_binary_threshold_rejects_invalid_threshold(threshold):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Threshold must be between 0 and 255"):
@@ -1033,11 +1141,13 @@ def test_binary_threshold_rejects_invalid_threshold(threshold):
 
 @pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
 def test_binary_threshold_rejects_invalid_max_value(max_value):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
         binary_threshold(image, max_value=max_value)
 def test_adaptive_threshold_gaussian():
+
     image = np.full((50, 50), 255, dtype=np.uint8)
     image[15:35, 15:35] = 0
 
@@ -1049,6 +1159,7 @@ def test_adaptive_threshold_gaussian():
 
 
 def test_adaptive_threshold_mean():
+
     image = np.full((50, 50), 255, dtype=np.uint8)
     image[15:35, 15:35] = 0
 
@@ -1062,6 +1173,7 @@ def test_adaptive_threshold_mean():
 
 
 def test_adaptive_threshold_binary_inverse():
+
     image = np.full((50, 50), 255, dtype=np.uint8)
 
     result = adaptive_threshold(
@@ -1074,6 +1186,7 @@ def test_adaptive_threshold_binary_inverse():
 
 
 def test_adaptive_threshold_custom_parameters():
+
     image = np.random.default_rng(42).integers(
         0, 256, (50, 50), dtype=np.uint8
     )
@@ -1091,11 +1204,13 @@ def test_adaptive_threshold_custom_parameters():
 
 @pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
 def test_adaptive_threshold_rejects_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         adaptive_threshold(image)
 
 
 def test_adaptive_threshold_rejects_color_image():
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Image must be single-channel"):
@@ -1104,6 +1219,7 @@ def test_adaptive_threshold_rejects_color_image():
 
 @pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
 def test_adaptive_threshold_rejects_invalid_max_value(max_value):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
@@ -1112,6 +1228,7 @@ def test_adaptive_threshold_rejects_invalid_max_value(max_value):
 
 @pytest.mark.parametrize("method", [-1, 99])
 def test_adaptive_threshold_rejects_invalid_method(method):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Unsupported adaptive method"):
@@ -1120,6 +1237,7 @@ def test_adaptive_threshold_rejects_invalid_method(method):
 
 @pytest.mark.parametrize("threshold_type", [cv2.THRESH_TRUNC, cv2.THRESH_TOZERO])
 def test_adaptive_threshold_rejects_invalid_threshold_type(threshold_type):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Unsupported threshold type"):
@@ -1128,6 +1246,7 @@ def test_adaptive_threshold_rejects_invalid_threshold_type(threshold_type):
 
 @pytest.mark.parametrize("block_size", [0, 2, 4, -3, 3.5, "invalid"])
 def test_adaptive_threshold_rejects_invalid_block_size(block_size):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(
@@ -1139,11 +1258,13 @@ def test_adaptive_threshold_rejects_invalid_block_size(block_size):
 
 @pytest.mark.parametrize("c", ["invalid", None])
 def test_adaptive_threshold_rejects_invalid_c(c):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="C must be a number"):
         adaptive_threshold(image, c=c)
 def test_otsu_threshold():
+
     image = np.array(
         [[10, 20, 30, 200, 210, 220]],
         dtype=np.uint8,
@@ -1157,6 +1278,7 @@ def test_otsu_threshold():
 
 
 def test_otsu_threshold_binary_inverse():
+
     image = np.array(
         [[10, 20, 30, 200, 210, 220]],
         dtype=np.uint8,
@@ -1172,6 +1294,7 @@ def test_otsu_threshold_binary_inverse():
 
 
 def test_otsu_threshold_custom_max_value():
+
     image = np.array(
         [[10, 20, 30, 200, 210, 220]],
         dtype=np.uint8,
@@ -1185,11 +1308,13 @@ def test_otsu_threshold_custom_max_value():
 
 @pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
 def test_otsu_threshold_rejects_empty_image(image):
+
     with pytest.raises(ValueError, match="Image must not be empty"):
         otsu_threshold(image)
 
 
 def test_otsu_threshold_rejects_color_image():
+
     image = create_blank_image(50, 50)
 
     with pytest.raises(ValueError, match="Image must be single-channel"):
@@ -1198,6 +1323,7 @@ def test_otsu_threshold_rejects_color_image():
 
 @pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
 def test_otsu_threshold_rejects_invalid_max_value(max_value):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
@@ -1206,7 +1332,111 @@ def test_otsu_threshold_rejects_invalid_max_value(max_value):
 
 @pytest.mark.parametrize("threshold_type", [cv2.THRESH_TRUNC, cv2.THRESH_TOZERO])
 def test_otsu_threshold_rejects_invalid_threshold_type(threshold_type):
+
     image = np.zeros((10, 10), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="Unsupported threshold type"):
         otsu_threshold(image, threshold_type=threshold_type)
+def test_calculate_grayscale_histogram():
+
+    image = np.array(
+        [
+            [0, 0, 127],
+            [127, 255, 255],
+        ],
+        dtype=np.uint8,
+    )
+
+    histogram = calculate_grayscale_histogram(image)
+
+    assert histogram.shape == (256,)
+    assert histogram[0] == 2
+    assert histogram[127] == 2
+    assert histogram[255] == 2
+    assert histogram.sum() == 6
+
+
+def test_calculate_grayscale_histogram_rejects_empty_image():
+
+    image = np.array([], dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        calculate_grayscale_histogram(image)
+
+
+def test_calculate_grayscale_histogram_rejects_color_image():
+
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must be single-channel"):
+        calculate_grayscale_histogram(image)
+def test_calculate_color_histograms():
+
+    image = np.zeros((2, 2, 3), dtype=np.uint8)
+    image[:, :, 0] = 10
+    image[:, :, 1] = 100
+    image[:, :, 2] = 200
+
+    blue, green, red = calculate_color_histograms(image)
+
+    assert blue.shape == (256,)
+    assert green.shape == (256,)
+    assert red.shape == (256,)
+
+    assert blue[10] == 4
+    assert green[100] == 4
+    assert red[200] == 4
+
+
+def test_calculate_color_histograms_rejects_empty_image():
+
+    image = np.array([], dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        calculate_color_histograms(image)
+
+
+def test_calculate_color_histograms_rejects_grayscale_image():
+
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(
+        ValueError,
+        match="Image must have three color channels",
+    ):
+        calculate_color_histograms(image)
+def test_equalize_histogram():
+
+    image = np.array(
+        [
+            [50, 50, 50, 100],
+            [50, 100, 100, 100],
+            [100, 150, 150, 150],
+            [150, 150, 200, 200],
+        ],
+        dtype=np.uint8,
+    )
+
+    result = equalize_histogram(image)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    assert result.min() == 0
+    assert result.max() == 255
+    assert not np.array_equal(result, image)
+
+
+def test_equalize_histogram_rejects_empty_image():
+
+    image = np.array([], dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        equalize_histogram(image)
+
+
+def test_equalize_histogram_rejects_color_image():
+
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Image must be single-channel"):
+        equalize_histogram(image)

@@ -445,6 +445,8 @@ def adaptive_threshold(
         c,
     )
     return result
+
+
 def otsu_threshold(
     image: np.ndarray,
     max_value: int = 255,
@@ -470,3 +472,45 @@ def otsu_threshold(
         threshold_type | cv2.THRESH_OTSU,
     )
     return threshold, result
+
+
+
+def calculate_grayscale_histogram(image: np.ndarray) -> np.ndarray:
+    """Calculate a 256-bin histogram for a grayscale image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    histogram = cv2.calcHist([image], [0], None, [256], [0, 256])
+    return histogram.flatten()
+
+
+def calculate_color_histograms(
+    image: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Calculate separate histograms for B, G, and R channels."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have three color channels")
+
+    histograms = tuple(
+        cv2.calcHist([image], [channel], None, [256], [0, 256]).flatten()
+        for channel in range(3)
+    )
+    return histograms
+
+
+def equalize_histogram(image: np.ndarray) -> np.ndarray:
+    """Apply histogram equalization to a grayscale image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    result = cv2.equalizeHist(image)
+    return result

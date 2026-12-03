@@ -12,6 +12,7 @@ dependencies = [
 dev = [
     "pytest>=9.0",
     "pytest-cov>=6.0",
+    "matplotlib>=3.9",
 ]
 
 [tool.pytest.ini_options]
