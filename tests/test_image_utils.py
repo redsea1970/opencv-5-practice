@@ -4,7 +4,9 @@ import pytest
 
 from opencv_practice.image_utils import (
     approximate_contour,
+    adaptive_threshold,
     bilateral_filter,
+    binary_threshold,
     contour_area,
     contour_perimeter,
     convert_to_grayscale,
@@ -18,6 +20,7 @@ from opencv_practice.image_utils import (
     find_contours,
     gaussian_blur,
     get_image_info,
+    otsu_threshold,
     load_image,
     median_blur,
     non_local_means_denoising,
@@ -989,3 +992,221 @@ def test_convex_hull_rejects_empty_contour():
 def test_convex_hull_rejects_none():
     with pytest.raises(ValueError, match="Contour must not be empty"):
         convex_hull(None)
+def test_binary_threshold():
+    image = np.array([[0, 100, 150, 255]], dtype=np.uint8)
+
+    result = binary_threshold(image)
+
+    expected = np.array([[0, 0, 255, 255]], dtype=np.uint8)
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_binary_threshold_custom_parameters():
+    image = np.array([[50, 100, 150, 200]], dtype=np.uint8)
+
+    result = binary_threshold(image, threshold=100, max_value=200)
+
+    expected = np.array([[0, 0, 200, 200]], dtype=np.uint8)
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
+def test_binary_threshold_rejects_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        binary_threshold(image)
+
+
+def test_binary_threshold_rejects_color_image():
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Image must be single-channel"):
+        binary_threshold(image)
+
+
+@pytest.mark.parametrize("threshold", [-1, 256, "invalid", None])
+def test_binary_threshold_rejects_invalid_threshold(threshold):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Threshold must be between 0 and 255"):
+        binary_threshold(image, threshold=threshold)
+
+
+@pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
+def test_binary_threshold_rejects_invalid_max_value(max_value):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
+        binary_threshold(image, max_value=max_value)
+def test_adaptive_threshold_gaussian():
+    image = np.full((50, 50), 255, dtype=np.uint8)
+    image[15:35, 15:35] = 0
+
+    result = adaptive_threshold(image)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    assert set(np.unique(result)).issubset({0, 255})
+
+
+def test_adaptive_threshold_mean():
+    image = np.full((50, 50), 255, dtype=np.uint8)
+    image[15:35, 15:35] = 0
+
+    result = adaptive_threshold(
+        image,
+        adaptive_method=cv2.ADAPTIVE_THRESH_MEAN_C,
+    )
+
+    assert result.shape == image.shape
+    assert set(np.unique(result)).issubset({0, 255})
+
+
+def test_adaptive_threshold_binary_inverse():
+    image = np.full((50, 50), 255, dtype=np.uint8)
+
+    result = adaptive_threshold(
+        image,
+        threshold_type=cv2.THRESH_BINARY_INV,
+    )
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+
+
+def test_adaptive_threshold_custom_parameters():
+    image = np.random.default_rng(42).integers(
+        0, 256, (50, 50), dtype=np.uint8
+    )
+
+    result = adaptive_threshold(
+        image,
+        max_value=200,
+        block_size=15,
+        c=5,
+    )
+
+    assert result.shape == image.shape
+    assert set(np.unique(result)).issubset({0, 200})
+
+
+@pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
+def test_adaptive_threshold_rejects_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        adaptive_threshold(image)
+
+
+def test_adaptive_threshold_rejects_color_image():
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Image must be single-channel"):
+        adaptive_threshold(image)
+
+
+@pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
+def test_adaptive_threshold_rejects_invalid_max_value(max_value):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
+        adaptive_threshold(image, max_value=max_value)
+
+
+@pytest.mark.parametrize("method", [-1, 99])
+def test_adaptive_threshold_rejects_invalid_method(method):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Unsupported adaptive method"):
+        adaptive_threshold(image, adaptive_method=method)
+
+
+@pytest.mark.parametrize("threshold_type", [cv2.THRESH_TRUNC, cv2.THRESH_TOZERO])
+def test_adaptive_threshold_rejects_invalid_threshold_type(threshold_type):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Unsupported threshold type"):
+        adaptive_threshold(image, threshold_type=threshold_type)
+
+
+@pytest.mark.parametrize("block_size", [0, 2, 4, -3, 3.5, "invalid"])
+def test_adaptive_threshold_rejects_invalid_block_size(block_size):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(
+        ValueError,
+        match="Block size must be an odd integer greater than or equal to 3",
+    ):
+        adaptive_threshold(image, block_size=block_size)
+
+
+@pytest.mark.parametrize("c", ["invalid", None])
+def test_adaptive_threshold_rejects_invalid_c(c):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="C must be a number"):
+        adaptive_threshold(image, c=c)
+def test_otsu_threshold():
+    image = np.array(
+        [[10, 20, 30, 200, 210, 220]],
+        dtype=np.uint8,
+    )
+
+    threshold, result = otsu_threshold(image)
+
+    assert threshold > 0
+    assert result.dtype == np.uint8
+    assert set(np.unique(result)).issubset({0, 255})
+
+
+def test_otsu_threshold_binary_inverse():
+    image = np.array(
+        [[10, 20, 30, 200, 210, 220]],
+        dtype=np.uint8,
+    )
+
+    threshold, result = otsu_threshold(
+        image,
+        threshold_type=cv2.THRESH_BINARY_INV,
+    )
+
+    assert threshold > 0
+    assert set(np.unique(result)).issubset({0, 255})
+
+
+def test_otsu_threshold_custom_max_value():
+    image = np.array(
+        [[10, 20, 30, 200, 210, 220]],
+        dtype=np.uint8,
+    )
+
+    threshold, result = otsu_threshold(image, max_value=200)
+
+    assert threshold > 0
+    assert set(np.unique(result)).issubset({0, 200})
+
+
+@pytest.mark.parametrize("image", [None, np.array([], dtype=np.uint8)])
+def test_otsu_threshold_rejects_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        otsu_threshold(image)
+
+
+def test_otsu_threshold_rejects_color_image():
+    image = create_blank_image(50, 50)
+
+    with pytest.raises(ValueError, match="Image must be single-channel"):
+        otsu_threshold(image)
+
+
+@pytest.mark.parametrize("max_value", [-1, 256, "invalid", None])
+def test_otsu_threshold_rejects_invalid_max_value(max_value):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Max value must be between 0 and 255"):
+        otsu_threshold(image, max_value=max_value)
+
+
+@pytest.mark.parametrize("threshold_type", [cv2.THRESH_TRUNC, cv2.THRESH_TOZERO])
+def test_otsu_threshold_rejects_invalid_threshold_type(threshold_type):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Unsupported threshold type"):
+        otsu_threshold(image, threshold_type=threshold_type)

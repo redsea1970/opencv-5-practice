@@ -378,3 +378,95 @@ def convex_hull(contour: np.ndarray) -> np.ndarray:
         raise ValueError("Contour must not be empty")
 
     return cv2.convexHull(contour)
+def binary_threshold(
+    image: np.ndarray,
+    threshold: int = 127,
+    max_value: int = 255,
+) -> np.ndarray:
+    """Apply binary thresholding to a grayscale image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    if not isinstance(threshold, (int, float)) or not 0 <= threshold <= 255:
+        raise ValueError("Threshold must be between 0 and 255")
+
+    if not isinstance(max_value, (int, float)) or not 0 <= max_value <= 255:
+        raise ValueError("Max value must be between 0 and 255")
+
+    _, result = cv2.threshold(
+        image,
+        threshold,
+        max_value,
+        cv2.THRESH_BINARY,
+    )
+    return result
+def adaptive_threshold(
+    image: np.ndarray,
+    max_value: int = 255,
+    adaptive_method: int = cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+    threshold_type: int = cv2.THRESH_BINARY,
+    block_size: int = 11,
+    c: float = 2,
+) -> np.ndarray:
+    """Apply adaptive thresholding to a grayscale image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    if not isinstance(max_value, (int, float)) or not 0 <= max_value <= 255:
+        raise ValueError("Max value must be between 0 and 255")
+
+    if adaptive_method not in (
+        cv2.ADAPTIVE_THRESH_MEAN_C,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+    ):
+        raise ValueError("Unsupported adaptive method")
+
+    if threshold_type not in (cv2.THRESH_BINARY, cv2.THRESH_BINARY_INV):
+        raise ValueError("Unsupported threshold type")
+
+    if not isinstance(block_size, int) or block_size < 3 or block_size % 2 == 0:
+        raise ValueError("Block size must be an odd integer greater than or equal to 3")
+
+    if not isinstance(c, (int, float)):
+        raise ValueError("C must be a number")
+
+    result = cv2.adaptiveThreshold(
+        image,
+        max_value,
+        adaptive_method,
+        threshold_type,
+        block_size,
+        c,
+    )
+    return result
+def otsu_threshold(
+    image: np.ndarray,
+    max_value: int = 255,
+    threshold_type: int = cv2.THRESH_BINARY,
+) -> tuple[float, np.ndarray]:
+    """Apply Otsu's automatic thresholding to a grayscale image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 2:
+        raise ValueError("Image must be single-channel")
+
+    if not isinstance(max_value, (int, float)) or not 0 <= max_value <= 255:
+        raise ValueError("Max value must be between 0 and 255")
+
+    if threshold_type not in (cv2.THRESH_BINARY, cv2.THRESH_BINARY_INV):
+        raise ValueError("Unsupported threshold type")
+
+    threshold, result = cv2.threshold(
+        image,
+        0,
+        max_value,
+        threshold_type | cv2.THRESH_OTSU,
+    )
+    return threshold, result
