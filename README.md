@@ -85,6 +85,14 @@
 - `adaptive_threshold()` — адаптивная бинаризация с методами Mean и Gaussian.
 - `otsu_threshold()` — автоматический подбор порога методом Otsu.
 
+Модуль `opencv_practice.video_utils`:
+
+**Обработка видео**
+
+- `get_video_info()` — получение FPS, количества кадров, ширины, высоты и длительности видео.
+- `read_video_frames()` — чтение всех кадров видео в список NumPy-массивов.
+- `write_video()` — сохранение последовательности кадров в видеофайл с проверкой входных данных.
+
 ## Пример использования
 
 ```python
@@ -118,6 +126,27 @@ edges = detect_edges(loaded)
 save_image("outputs/edges.png", edges)
 
 print(get_image_info(loaded))
+```
+
+## Работа с видео (Video Processing)
+
+Пример чтения видео, получения характеристик и сохранения кадров:
+
+```python
+from opencv_practice.video_utils import (
+    get_video_info,
+    read_video_frames,
+    write_video,
+)
+
+input_video = "path/to/input.avi"
+output_video = "outputs/result.avi"
+
+info = get_video_info(input_video)
+print(info)
+
+frames = read_video_frames(input_video)
+write_video(output_video, frames, fps=info["fps"])
 ```
 
 ## Эксперимент: обнаружение границ Canny
@@ -290,7 +319,7 @@ MSE и PSNR характеризуют степень отличия обраб�
 
 Текущий результат:
 
-- 249 автоматических тестов.
+- 261 автоматический тест.
 - 100% покрытия исходного кода.
 - Минимальный порог покрытия — 100%.
 
@@ -298,7 +327,7 @@ GitHub Actions автоматически запускает тесты при p
 
 ## Структура проекта
 
-- `src/opencv_practice/` — исходный код.
+- `src/opencv_practice/` — исходный код (`image_utils.py`, `video_utils.py`).
 - `tests/` — автоматические тесты.
 - `data/` — исходные изображения.
 - `data/real_world/` — реальные фотографии, распределённые по категориям, и сведения об источниках и лицензиях.
@@ -331,7 +360,7 @@ GitHub Actions автоматически запускает тесты при p
 - [x] Установка OpenCV 5
 - [x] Модуль базовых операций с изображениями
 - [x] Загрузка и сохранение изображений
-- [x] 249 автоматических тестов
+- [x] 261 автоматический тест
 - [x] Покрытие кода 100%
 - [x] Обнаружение границ алгоритмом Canny
 - [x] Фильтрация: Gaussian Blur, Median Blur, Bilateral Filter и Non-Local Means
@@ -342,6 +371,7 @@ GitHub Actions автоматически запускает тесты при p
 - [x] Подготовка набора из 9 реальных фотографий и каталога лицензий
 - [x] GitHub Actions CI
 - [x] Эксперименты по обработке реальных изображений
+- [x] Базовая обработка видео: чтение, получение информации и сохранение кадров
 
 ## License
 

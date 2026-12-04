@@ -1,0 +1,160 @@
+import cv2
+import numpy as np
+import pytest
+
+from opencv_practice.video_utils import get_video_info, read_video_frames
+
+
+@pytest.fixture
+def sample_video(tmp_path):
+    path = tmp_path / "sample.avi"
+    width, height, fps = 64, 48, 10
+    frame_count = 5
+
+    writer = cv2.VideoWriter(
+        str(path),
+        cv2.VideoWriter_fourcc(*"MJPG"),
+        fps,
+        (width, height),
+    )
+
+    if not writer.isOpened():
+        pytest.skip("MJPG video codec is not available")
+
+    for index in range(frame_count):
+        frame = np.full(
+            (height, width, 3),
+            index * 40,
+            dtype=np.uint8,
+        )
+        writer.write(frame)
+
+    writer.release()
+    return path
+
+
+def test_get_video_info(sample_video):
+    info = get_video_info(sample_video)
+
+    assert info["fps"] == pytest.approx(10.0)
+    assert info["frame_count"] == 5
+    assert info["width"] == 64
+    assert info["height"] == 48
+    assert info["duration"] == pytest.approx(0.5)
+
+
+def test_read_video_frames(sample_video):
+    frames = read_video_frames(sample_video)
+
+    assert len(frames) == 5
+    assert frames[0].shape == (48, 64, 3)
+    assert frames[0].dtype == np.uint8
+
+
+def test_get_video_info_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError, match="Could not open video"):
+        get_video_info(tmp_path / "missing.avi")
+
+
+def test_read_video_frames_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError, match="Could not open video"):
+        read_video_frames(tmp_path / "missing.avi")
+
+
+def test_write_video_and_read_back(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    output = tmp_path / "nested" / "result.avi"
+    frames = [
+        np.full((48, 64, 3), index * 40, dtype=np.uint8)
+        for index in range(5)
+    ]
+
+    write_video(output, frames, fps=10)
+
+    assert output.exists()
+    assert output.stat().st_size > 0
+
+    saved_frames = read_video_frames(output)
+    assert len(saved_frames) == 5
+    assert saved_frames[0].shape == (48, 64, 3)
+
+
+def test_write_video_empty_frames(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    with pytest.raises(ValueError, match="cannot be empty"):
+        write_video(tmp_path / "empty.avi", [])
+
+
+def test_write_video_invalid_fps(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    with pytest.raises(ValueError, match="FPS"):
+        write_video(tmp_path / "invalid.avi", [np.zeros((10, 10, 3), dtype=np.uint8)], 0)
+
+
+def test_write_video_invalid_channels(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    frame = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="3 channels"):
+        write_video(tmp_path / "invalid.avi", [frame])
+
+
+def test_write_video_zero_dimensions(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    frame = np.zeros((0, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="dimensions"):
+        write_video(tmp_path / "invalid.avi", [frame])
+
+
+def test_write_video_different_frame_shapes(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    frames = [
+        np.zeros((10, 10, 3), dtype=np.uint8),
+        np.zeros((12, 10, 3), dtype=np.uint8),
+    ]
+
+    with pytest.raises(ValueError, match="same shape"):
+        write_video(tmp_path / "invalid.avi", frames)
+
+
+def test_write_video_invalid_dtype(tmp_path):
+    from opencv_practice.video_utils import write_video
+
+    frame = np.zeros((10, 10, 3), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="uint8"):
+        write_video(tmp_path / "invalid.avi", [frame])
+
+
+def test_write_video_writer_failure(tmp_path, monkeypatch):
+    from opencv_practice import video_utils
+
+    class FakeWriter:
+        released = False
+
+        def isOpened(self):
+            return False
+
+        def release(self):
+            self.released = True
+
+    fake_writer = FakeWriter()
+    monkeypatch.setattr(
+        video_utils.cv2,
+        "VideoWriter",
+        lambda *args, **kwargs: fake_writer,
+    )
+
+    frame = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(OSError, match="Could not create video"):
+        video_utils.write_video(tmp_path / "failed.avi", [frame])
+
+    assert fake_writer.released
