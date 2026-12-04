@@ -1,5 +1,7 @@
 """Basic image operations using OpenCV."""
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -76,7 +78,46 @@ def load_image(path: str) -> np.ndarray:
 
     return image
 
+def load_real_world_dataset(
+    root: str | Path,
+    category: str | None = None,
+) -> list[dict[str, object]]:
+    """Load real-world images with their category and file path."""
+    root_path = Path(root)
 
+    if not root_path.is_dir():
+        raise FileNotFoundError(f"Dataset directory not found: {root_path}")
+
+    if category is not None:
+        category_path = root_path / category
+
+        if not category_path.is_dir():
+            raise ValueError(f"Unknown dataset category: {category}")
+
+        categories = [category_path]
+    else:
+        categories = sorted(
+            path for path in root_path.iterdir() if path.is_dir()
+        )
+
+    dataset = []
+
+    for category_path in categories:
+        for image_path in sorted(category_path.iterdir()):
+            if image_path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+                continue
+
+            image = load_image(str(image_path))
+
+            dataset.append(
+                {
+                    "category": category_path.name,
+                    "path": image_path,
+                    "image": image,
+                }
+            )
+
+    return dataset
 
 def resize_image(image: np.ndarray, width: int, height: int) -> np.ndarray:
     """Resize an image to the given dimensions."""

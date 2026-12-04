@@ -25,6 +25,7 @@ from opencv_practice.image_utils import (
     get_image_info,
     otsu_threshold,
     load_image,
+    load_real_world_dataset,
     median_blur,
     non_local_means_denoising,
     opening_image,
@@ -132,6 +133,61 @@ def test_load_missing_image(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         load_image(str(image_path))
+
+def test_load_real_world_dataset(tmp_path):
+    root = tmp_path / "real_world"
+    landscape_dir = root / "landscape"
+    vehicles_dir = root / "vehicles"
+
+    landscape_dir.mkdir(parents=True)
+    vehicles_dir.mkdir()
+
+    image = create_blank_image(64, 48, color=(0, 255, 0))
+    cv2.imwrite(str(landscape_dir / "landscape.jpg"), image)
+    cv2.imwrite(str(vehicles_dir / "vehicle.png"), image)
+
+    (landscape_dir / "notes.txt").write_text("Not an image")
+
+    dataset = load_real_world_dataset(root)
+
+    assert len(dataset) == 2
+    assert [item["category"] for item in dataset] == [
+        "landscape",
+        "vehicles",
+    ]
+    assert all(item["image"].shape == (48, 64, 3) for item in dataset)
+
+
+def test_load_real_world_dataset_by_category(tmp_path):
+    root = tmp_path / "real_world"
+    landscape_dir = root / "landscape"
+    vehicles_dir = root / "vehicles"
+
+    landscape_dir.mkdir(parents=True)
+    vehicles_dir.mkdir()
+
+    image = create_blank_image(64, 48)
+    cv2.imwrite(str(landscape_dir / "landscape.jpg"), image)
+    cv2.imwrite(str(vehicles_dir / "vehicle.jpg"), image)
+
+    dataset = load_real_world_dataset(root, category="landscape")
+
+    assert len(dataset) == 1
+    assert dataset[0]["category"] == "landscape"
+    assert dataset[0]["path"].name == "landscape.jpg"
+
+
+def test_load_real_world_dataset_missing_root(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_real_world_dataset(tmp_path / "missing")
+
+
+def test_load_real_world_dataset_unknown_category(tmp_path):
+    root = tmp_path / "real_world"
+    root.mkdir()
+
+    with pytest.raises(ValueError, match="Unknown dataset category"):
+        load_real_world_dataset(root, category="unknown")
 
 
 
