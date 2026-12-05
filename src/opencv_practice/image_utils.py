@@ -555,3 +555,86 @@ def equalize_histogram(image: np.ndarray) -> np.ndarray:
 
     result = cv2.equalizeHist(image)
     return result
+def detect_lines(
+    image: np.ndarray,
+    rho: float = 1,
+    theta: float = np.pi / 180,
+    threshold: int = 50,
+    min_line_length: float = 50,
+    max_line_gap: float = 10,
+) -> np.ndarray | None:
+    """Detect line segments using the probabilistic Hough transform."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if rho <= 0 or theta <= 0:
+        raise ValueError("Rho and theta must be positive")
+
+    if not isinstance(threshold, int) or threshold <= 0:
+        raise ValueError("Threshold must be a positive integer")
+
+    if min_line_length < 0 or max_line_gap < 0:
+        raise ValueError("Line length and gap must be non-negative")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(grayscale, 50, 150)
+
+    return cv2.HoughLinesP(
+        edges,
+        rho,
+        theta,
+        threshold,
+        minLineLength=min_line_length,
+        maxLineGap=max_line_gap,
+    )
+
+
+def detect_circles(
+    image: np.ndarray,
+    dp: float = 1.2,
+    min_distance: float = 50,
+    param1: float = 100,
+    param2: float = 30,
+    min_radius: int = 0,
+    max_radius: int = 0,
+) -> np.ndarray | None:
+    """Detect circles using the Hough circle transform."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if dp <= 0 or min_distance <= 0:
+        raise ValueError("DP and minimum distance must be positive")
+
+    if param1 <= 0 or param2 <= 0:
+        raise ValueError("Detection parameters must be positive")
+
+    if (
+        not isinstance(min_radius, int)
+        or not isinstance(max_radius, int)
+        or min_radius < 0
+        or max_radius < 0
+    ):
+        raise ValueError("Radius values must be non-negative integers")
+
+    if max_radius > 0 and max_radius < min_radius:
+        raise ValueError("Maximum radius must not be less than minimum radius")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(grayscale, (9, 9), 2)
+
+    return cv2.HoughCircles(
+        blurred,
+        cv2.HOUGH_GRADIENT,
+        dp,
+        min_distance,
+        param1=param1,
+        param2=param2,
+        minRadius=min_radius,
+        maxRadius=max_radius,
+    )

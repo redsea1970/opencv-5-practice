@@ -17,6 +17,8 @@ from opencv_practice.image_utils import (
     create_blank_image,
     draw_contours,
     detect_edges,
+    detect_lines,
+    detect_circles,
     dilate_image,
     erode_image,
     equalize_histogram,
@@ -1496,3 +1498,108 @@ def test_equalize_histogram_rejects_color_image():
 
     with pytest.raises(ValueError, match="Image must be single-channel"):
         equalize_histogram(image)
+def test_detect_lines():
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+    cv2.line(image, (20, 100), (180, 100), (255, 255, 255), 2)
+
+    lines = detect_lines(image, threshold=20, min_line_length=50)
+
+    assert lines is not None
+    assert lines.ndim == 2
+    assert lines.shape[1] == 4
+
+
+def test_detect_lines_no_lines():
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+
+    assert detect_lines(image) is None
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_detect_lines_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        detect_lines(image)
+
+
+def test_detect_lines_grayscale_image():
+    image = np.zeros((100, 100), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="3 color channels"):
+        detect_lines(image)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"rho": 0},
+        {"theta": 0},
+        {"threshold": 0},
+        {"threshold": 1.5},
+        {"min_line_length": -1},
+        {"max_line_gap": -1},
+    ],
+)
+def test_detect_lines_invalid_parameters(kwargs):
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError):
+        detect_lines(image, **kwargs)
+
+
+def test_detect_circles():
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+    cv2.circle(image, (100, 100), 40, (255, 255, 255), 2)
+
+    circles = detect_circles(
+        image,
+        dp=1,
+        min_distance=20,
+        param1=100,
+        param2=20,
+        min_radius=30,
+        max_radius=50,
+    )
+
+    assert circles is not None
+    assert circles.ndim == 3
+    assert circles.shape[2] == 3
+
+
+def test_detect_circles_no_circles():
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+
+    assert detect_circles(image) is None
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_detect_circles_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        detect_circles(image)
+
+
+def test_detect_circles_grayscale_image():
+    image = np.zeros((100, 100), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="3 color channels"):
+        detect_circles(image)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"dp": 0},
+        {"min_distance": 0},
+        {"param1": 0},
+        {"param2": 0},
+        {"min_radius": -1},
+        {"max_radius": -1},
+        {"min_radius": 50, "max_radius": 30},
+        {"min_radius": 1.5},
+        {"max_radius": 1.5},
+    ],
+)
+def test_detect_circles_invalid_parameters(kwargs):
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError):
+        detect_circles(image, **kwargs)
