@@ -2,7 +2,11 @@ import cv2
 import numpy as np
 import pytest
 
-from opencv_practice.video_utils import get_video_info, read_video_frames
+from opencv_practice.video_utils import (
+    get_video_info,
+    iter_video_frames,
+    read_video_frames,
+)
 
 
 @pytest.fixture
@@ -158,3 +162,44 @@ def test_write_video_writer_failure(tmp_path, monkeypatch):
         video_utils.write_video(tmp_path / "failed.avi", [frame])
 
     assert fake_writer.released
+def test_iter_video_frames(sample_video):
+    frames = list(iter_video_frames(sample_video))
+
+    assert len(frames) == 5
+    assert frames[0].shape == (48, 64, 3)
+    assert frames[0].dtype == np.uint8
+
+
+def test_iter_video_frames_releases_capture_on_close(
+    sample_video,
+    monkeypatch,
+):
+    from opencv_practice import video_utils
+
+    capture = video_utils._open_video(sample_video)
+
+    class FakeCapture:
+        released = False
+
+        def isOpened(self):
+            return True
+
+        def read(self):
+            return True, np.zeros((48, 64, 3), dtype=np.uint8)
+
+        def release(self):
+            self.released = True
+
+    fake_capture = FakeCapture()
+    monkeypatch.setattr(
+        video_utils,
+        "_open_video",
+        lambda path: fake_capture,
+    )
+
+    frames = iter_video_frames(sample_video)
+    next(frames)
+    frames.close()
+
+    assert fake_capture.released
+    capture.release()

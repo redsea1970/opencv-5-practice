@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 import cv2
@@ -50,6 +51,21 @@ def read_video_frames(video_path: str | Path) -> list[np.ndarray]:
             frames.append(frame)
 
         return frames
+    finally:
+        capture.release()
+
+def iter_video_frames(video_path: str | Path) -> Iterator[np.ndarray]:
+    """Yield video frames one at a time."""
+    capture = _open_video(video_path)
+
+    try:
+        while True:
+            success, frame = capture.read()
+
+            if not success:
+                break
+
+            yield frame
     finally:
         capture.release()
 
