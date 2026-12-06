@@ -17,3 +17,5 @@ outputs/*
 .coverage.*
 htmlcov/
 *.egg-info/
+models/
+!data/coco_classes.txt
