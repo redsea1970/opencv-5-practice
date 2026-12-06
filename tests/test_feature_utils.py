@@ -184,3 +184,189 @@ def test_detect_orb_features_without_keypoints():
 
     assert keypoints == []
     assert descriptors is None
+from opencv_practice.feature_utils import (
+    find_homography,
+    match_orb_features_knn,
+)
+
+
+def test_match_orb_features_knn():
+    descriptors1 = np.zeros((2, 32), dtype=np.uint8)
+    descriptors2 = np.zeros((3, 32), dtype=np.uint8)
+
+    descriptors2[1, 0] = 255
+    descriptors2[2, 0] = 255
+    descriptors2[2, 1] = 255
+
+    matches = match_orb_features_knn(descriptors1, descriptors2)
+
+    assert len(matches) == 2
+    assert all(match.distance == 0 for match in matches)
+
+
+def test_match_orb_features_knn_ratio_rejects_ambiguous_matches():
+    descriptors1 = np.zeros((1, 32), dtype=np.uint8)
+    descriptors2 = np.zeros((2, 32), dtype=np.uint8)
+
+    descriptors2[0, :2] = 1
+    descriptors2[1, :2] = 1
+
+    assert match_orb_features_knn(descriptors1, descriptors2) == []
+
+
+@pytest.mark.parametrize("ratio", [0, 1, -0.5, 1.5, True, float("inf"), float("nan"), "invalid"])
+def test_match_orb_features_knn_invalid_ratio(ratio):
+    descriptors = np.zeros((2, 32), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Ratio"):
+        match_orb_features_knn(descriptors, descriptors, ratio)
+
+
+@pytest.mark.parametrize(
+    "descriptors1,descriptors2",
+    [
+        (None, np.zeros((2, 32), dtype=np.uint8)),
+        (np.zeros((2, 32), dtype=np.uint8), None),
+        (None, None),
+    ],
+)
+def test_match_orb_features_knn_missing_descriptors(descriptors1, descriptors2):
+    assert match_orb_features_knn(descriptors1, descriptors2) == []
+
+
+def test_match_orb_features_knn_invalid_dimensions():
+    descriptors1 = np.zeros(32, dtype=np.uint8)
+    descriptors2 = np.zeros((2, 32), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="two-dimensional"):
+        match_orb_features_knn(descriptors1, descriptors2)
+
+
+def test_match_orb_features_knn_invalid_width():
+    descriptors1 = np.zeros((2, 16), dtype=np.uint8)
+    descriptors2 = np.zeros((2, 32), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="32 columns"):
+        match_orb_features_knn(descriptors1, descriptors2)
+
+
+def test_match_orb_features_knn_invalid_dtype():
+    descriptors = np.zeros((2, 32), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="uint8"):
+        match_orb_features_knn(descriptors, descriptors)
+
+
+def test_match_orb_features_knn_insufficient_descriptors():
+    descriptors1 = np.zeros((1, 32), dtype=np.uint8)
+    descriptors2 = np.zeros((1, 32), dtype=np.uint8)
+
+    assert match_orb_features_knn(descriptors1, descriptors2) == []
+
+
+def create_test_keypoints(points):
+    return [
+        cv2.KeyPoint(float(x), float(y), 1)
+        for x, y in points
+    ]
+
+
+def create_test_matches(count):
+    return [
+        cv2.DMatch(index, index, 0.0)
+        for index in range(count)
+    ]
+
+
+def test_find_homography():
+    points = [
+        (10, 10),
+        (100, 10),
+        (100, 100),
+        (10, 100),
+        (50, 50),
+    ]
+
+    keypoints1 = create_test_keypoints(points)
+    keypoints2 = create_test_keypoints(
+        [(x + 20, y + 30) for x, y in points]
+    )
+
+    homography, mask = find_homography(
+        keypoints1,
+        keypoints2,
+        create_test_matches(5),
+    )
+
+    assert homography is not None
+    assert homography.shape == (3, 3)
+    assert mask is not None
+    assert mask.shape == (5, 1)
+    assert np.all(mask == 1)
+
+
+def test_find_homography_insufficient_matches():
+    keypoints = create_test_keypoints([(10, 10), (20, 20), (30, 30)])
+
+    homography, mask = find_homography(
+        keypoints,
+        keypoints,
+        create_test_matches(3),
+    )
+
+    assert homography is None
+    assert mask is None
+
+
+@pytest.mark.parametrize(
+    "threshold",
+    [0, -1, True, float("inf"), float("nan"), "invalid"],
+)
+def test_find_homography_invalid_threshold(threshold):
+    with pytest.raises(ValueError, match="RANSAC threshold"):
+        find_homography([], [], [], threshold)
+
+
+@pytest.mark.parametrize(
+    "keypoints1,keypoints2,matches,error",
+    [
+        ("invalid", [], [], "Keypoints1"),
+        ([], "invalid", [], "Keypoints2"),
+        ([], [], "invalid", "Matches"),
+    ],
+)
+def test_find_homography_invalid_input_types(
+    keypoints1,
+    keypoints2,
+    matches,
+    error,
+):
+    with pytest.raises(ValueError, match=error):
+        find_homography(keypoints1, keypoints2, matches)
+
+
+def test_find_homography_invalid_match_indices():
+    keypoints = create_test_keypoints([(10, 10)] * 4)
+    matches = [
+        cv2.DMatch(0, 0, 0.0),
+        cv2.DMatch(1, 1, 0.0),
+        cv2.DMatch(2, 2, 0.0),
+        cv2.DMatch(3, 4, 0.0),
+    ]
+
+    with pytest.raises(ValueError, match="outside keypoint bounds"):
+        find_homography(keypoints, keypoints, matches)
+
+
+def test_find_homography_degenerate_points():
+    points = [(10, 10), (20, 20), (30, 30), (40, 40)]
+    keypoints = create_test_keypoints(points)
+
+    homography, mask = find_homography(
+        keypoints,
+        keypoints,
+        create_test_matches(4),
+    )
+
+    assert homography is None or homography.shape == (3, 3)
+    assert mask is None or mask.shape == (4, 1)
