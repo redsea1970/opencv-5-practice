@@ -36,6 +36,75 @@ def get_video_info(video_path: str | Path) -> dict:
     finally:
         capture.release()
 
+def extract_frame(
+    video_path: str | Path,
+    timestamp_seconds: float,
+) -> np.ndarray:
+    """Extract a single video frame at the specified timestamp."""
+    if not np.isfinite(timestamp_seconds) or timestamp_seconds < 0:
+        raise ValueError("Timestamp must be a non-negative finite number")
+
+    capture = _open_video(video_path)
+
+    try:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        duration = frame_count / fps if fps > 0 else 0.0
+
+        if timestamp_seconds >= duration:
+            raise ValueError(
+                f"Timestamp {timestamp_seconds} is outside video duration"
+            )
+
+        capture.set(
+            cv2.CAP_PROP_POS_MSEC,
+            timestamp_seconds * 1000,
+        )
+
+        success, frame = capture.read()
+
+        if not success:
+            raise ValueError(
+                f"Could not read frame at {timestamp_seconds} seconds"
+            )
+
+        return frame
+    finally:
+        capture.release()
+
+def iter_video_frames_by_interval(
+    video_path: str | Path,
+    interval_seconds: float,
+) -> Iterator[tuple[float, np.ndarray]]:
+    """Yield video frames at regular time intervals with timestamps."""
+    if not np.isfinite(interval_seconds) or interval_seconds <= 0:
+        raise ValueError("Interval must be a positive finite number")
+
+    capture = _open_video(video_path)
+
+    try:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+
+        if fps <= 0:
+            raise ValueError("Video FPS must be greater than zero")
+
+        frame_interval = max(1, round(interval_seconds * fps))
+        frame_index = 0
+
+        while True:
+            success, frame = capture.read()
+
+            if not success:
+                break
+
+            if frame_index % frame_interval == 0:
+                timestamp = frame_index / fps
+                yield timestamp, frame
+
+            frame_index += 1
+    finally:
+        capture.release()
+
 
 def read_video_frames(video_path: str | Path) -> list[np.ndarray]:
     capture = _open_video(video_path)

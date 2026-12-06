@@ -2,9 +2,12 @@ import cv2
 import numpy as np
 import pytest
 
+
 from opencv_practice.video_utils import (
+    extract_frame,
     get_video_info,
     iter_video_frames,
+    iter_video_frames_by_interval,
     read_video_frames,
 )
 
@@ -203,3 +206,130 @@ def test_iter_video_frames_releases_capture_on_close(
 
     assert fake_capture.released
     capture.release()
+
+def test_extract_frame(sample_video):
+    frame = extract_frame(sample_video, 0.2)
+
+    assert frame.shape == (48, 64, 3)
+    assert frame.dtype == np.uint8
+    assert np.mean(frame) == pytest.approx(80, abs=5)
+
+
+@pytest.mark.parametrize("timestamp", [-1, float("nan"), float("inf")])
+def test_extract_frame_invalid_timestamp(sample_video, timestamp):
+    with pytest.raises(ValueError, match="Timestamp"):
+        extract_frame(sample_video, timestamp)
+
+
+def test_extract_frame_timestamp_outside_duration(sample_video):
+    with pytest.raises(ValueError, match="outside video duration"):
+        extract_frame(sample_video, 0.5)
+
+def test_extract_frame_read_failure_releases_capture(monkeypatch):
+    from opencv_practice import video_utils
+
+    class FakeCapture:
+        released = False
+
+        def get(self, property_id):
+            if property_id == cv2.CAP_PROP_FPS:
+                return 10.0
+            if property_id == cv2.CAP_PROP_FRAME_COUNT:
+                return 5
+            return 0
+
+        def set(self, property_id, value):
+            return True
+
+        def read(self):
+            return False, None
+
+        def release(self):
+            self.released = True
+
+    fake_capture = FakeCapture()
+
+    monkeypatch.setattr(
+        video_utils,
+        "_open_video",
+        lambda path: fake_capture,
+    )
+
+    with pytest.raises(ValueError, match="Could not read frame"):
+        video_utils.extract_frame("unused.avi", 0.2)
+
+    assert fake_capture.released
+
+def test_iter_video_frames_by_interval(sample_video):
+    results = list(iter_video_frames_by_interval(sample_video, 0.2))
+
+    timestamps = [timestamp for timestamp, frame in results]
+
+    assert timestamps == pytest.approx([0.0, 0.2, 0.4])
+    assert len(results) == 3
+    assert all(frame.shape == (48, 64, 3) for _, frame in results)
+
+
+@pytest.mark.parametrize("interval", [0, -1, float("nan"), float("inf")])
+def test_iter_video_frames_by_interval_invalid_interval(
+    sample_video,
+    interval,
+):
+    with pytest.raises(ValueError, match="Interval"):
+        list(iter_video_frames_by_interval(sample_video, interval))
+
+
+def test_iter_video_frames_by_interval_invalid_fps(monkeypatch):
+    from opencv_practice import video_utils
+
+    class FakeCapture:
+        released = False
+
+        def get(self, property_id):
+            return 0.0
+
+        def release(self):
+            self.released = True
+
+    fake_capture = FakeCapture()
+
+    monkeypatch.setattr(
+        video_utils,
+        "_open_video",
+        lambda path: fake_capture,
+    )
+
+    with pytest.raises(ValueError, match="FPS"):
+        list(iter_video_frames_by_interval("unused.avi", 1.0))
+
+    assert fake_capture.released
+
+
+def test_iter_video_frames_by_interval_releases_on_close(monkeypatch):
+    from opencv_practice import video_utils
+
+    class FakeCapture:
+        released = False
+
+        def get(self, property_id):
+            return 10.0
+
+        def read(self):
+            return True, np.zeros((48, 64, 3), dtype=np.uint8)
+
+        def release(self):
+            self.released = True
+
+    fake_capture = FakeCapture()
+
+    monkeypatch.setattr(
+        video_utils,
+        "_open_video",
+        lambda path: fake_capture,
+    )
+
+    frames = iter_video_frames_by_interval("unused.avi", 0.2)
+    next(frames)
+    frames.close()
+
+    assert fake_capture.released
