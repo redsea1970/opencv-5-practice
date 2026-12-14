@@ -21,6 +21,10 @@ class CameraMotion:
     essential_matrix: np.ndarray
     num_matches: int
     num_inliers: int
+    points1: np.ndarray
+    points2: np.ndarray
+    descriptors1: np.ndarray
+    descriptors2: np.ndarray
 
 
 def _validate_points(
@@ -258,7 +262,7 @@ def estimate_frame_motion(
     ):
         return None
 
-    num_inliers, rotation, translation, _ = recover_camera_pose(
+    num_inliers, rotation, translation, pose_mask = recover_camera_pose(
         essential_matrix,
         points1,
         points2,
@@ -268,6 +272,26 @@ def estimate_frame_motion(
 
     if num_inliers <= 0:
         return None
+    pose_inliers = pose_mask.reshape(-1).astype(bool)
+
+    if len(pose_inliers) != len(matches):
+        return None
+
+    inlier_matches = [
+        match
+        for match, is_inlier in zip(matches, pose_inliers)
+        if is_inlier
+    ]
+
+    points1 = points1[pose_inliers]
+    points2 = points2[pose_inliers]
+
+    matched_descriptors1 = descriptors1[
+        [match.queryIdx for match in inlier_matches]
+    ]
+    matched_descriptors2 = descriptors2[
+        [match.trainIdx for match in inlier_matches]
+    ]
 
     return CameraMotion(
         rotation=rotation,
@@ -275,4 +299,8 @@ def estimate_frame_motion(
         essential_matrix=essential_matrix,
         num_matches=len(matches),
         num_inliers=num_inliers,
+        points1=points1,
+        points2=points2,
+        descriptors1=matched_descriptors1,
+        descriptors2=matched_descriptors2,
     )

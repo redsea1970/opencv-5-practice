@@ -327,3 +327,28 @@ def test_estimate_frame_motion_no_pose_inliers(
     )
 
     assert result is None
+
+
+def test_estimate_frame_motion_invalid_pose_mask(
+    monkeypatch,
+    frames,
+    camera_matrix,
+    successful_pipeline,
+):
+    monkeypatch.setattr(
+        vo,
+        "recover_camera_pose",
+        lambda *args, **kwargs: (
+            5,
+            np.eye(3),
+            np.ones((3, 1)),
+            np.ones((4, 1), dtype=np.uint8),
+        ),
+    )
+
+    result = vo.estimate_frame_motion(
+        *frames,
+        camera_matrix,
+    )
+
+    assert result is None
