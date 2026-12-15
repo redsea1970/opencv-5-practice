@@ -6,6 +6,77 @@ import cv2
 import numpy as np
 
 
+
+def calculate_sobel_gradient(
+    image: np.ndarray,
+    kernel_size: int = 3,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Calculate horizontal and vertical Sobel gradients."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if (
+        not isinstance(kernel_size, int)
+        or isinstance(kernel_size, bool)
+        or kernel_size <= 0
+        or kernel_size % 2 == 0
+    ):
+        raise ValueError("Kernel size must be a positive odd integer")
+
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    gradient_x = cv2.Sobel(
+        gray, cv2.CV_64F, 1, 0, ksize=kernel_size
+    )
+    gradient_y = cv2.Sobel(
+        gray, cv2.CV_64F, 0, 1, ksize=kernel_size
+    )
+
+    return gradient_x, gradient_y
+
+
+def calculate_scharr_gradient(
+    image: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Calculate horizontal and vertical Scharr gradients."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    gradient_x = cv2.Scharr(gray, cv2.CV_64F, 1, 0)
+    gradient_y = cv2.Scharr(gray, cv2.CV_64F, 0, 1)
+
+    return gradient_x, gradient_y
+
+
+def calculate_laplacian(
+    image: np.ndarray,
+    kernel_size: int = 3,
+) -> np.ndarray:
+    """Calculate the Laplacian of a BGR image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if (
+        not isinstance(kernel_size, int)
+        or isinstance(kernel_size, bool)
+        or kernel_size <= 0
+        or kernel_size % 2 == 0
+    ):
+        raise ValueError("Kernel size must be a positive odd integer")
+
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+    return cv2.Laplacian(gray, cv2.CV_64F, ksize=kernel_size)
+
 def create_blank_image(
     width: int,
     height: int,

@@ -10,6 +10,9 @@ from opencv_practice.image_utils import (
     binary_threshold,
     calculate_grayscale_histogram,
     calculate_color_histograms,
+    calculate_laplacian,
+    calculate_scharr_gradient,
+    calculate_sobel_gradient,
     contour_area,
     contour_perimeter,
     convert_to_grayscale,
@@ -1910,3 +1913,72 @@ def test_geometric_transform_non_finite_points(function, count):
 def test_geometric_transform_empty_image(function, image):
     with pytest.raises(ValueError, match="Image must not be empty"):
         function(image, np.zeros((4, 2)), np.zeros((4, 2)))
+
+
+@pytest.mark.parametrize(
+    "function",
+    [calculate_sobel_gradient, calculate_scharr_gradient],
+)
+def test_gradient_operators_detect_horizontal_intensity_change(function):
+    image = np.zeros((20, 20), dtype=np.uint8)
+    image[:, 10:] = 255
+    image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+
+    gradient_x, gradient_y = function(image)
+
+    assert gradient_x.shape == (20, 20)
+    assert gradient_y.shape == (20, 20)
+    assert gradient_x.dtype == np.float64
+    assert np.max(np.abs(gradient_x)) > 0
+    assert np.max(np.abs(gradient_y)) == 0
+
+
+def test_calculate_laplacian_detects_edges():
+    image = np.zeros((20, 20), dtype=np.uint8)
+    image[:, 10:] = 255
+    image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+
+    result = calculate_laplacian(image)
+
+    assert result.shape == (20, 20)
+    assert result.dtype == np.float64
+    assert np.max(np.abs(result)) > 0
+
+
+@pytest.mark.parametrize(
+    "function",
+    [
+        calculate_sobel_gradient,
+        calculate_scharr_gradient,
+        calculate_laplacian,
+    ],
+)
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_gradient_operators_reject_empty_images(function, image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        function(image)
+
+
+@pytest.mark.parametrize(
+    "function",
+    [
+        calculate_sobel_gradient,
+        calculate_scharr_gradient,
+        calculate_laplacian,
+    ],
+)
+def test_gradient_operators_reject_grayscale_input(function):
+    with pytest.raises(ValueError, match="3 color channels"):
+        function(np.zeros((10, 10), dtype=np.uint8))
+
+
+@pytest.mark.parametrize(
+    "function",
+    [calculate_sobel_gradient, calculate_laplacian],
+)
+@pytest.mark.parametrize("kernel_size", [0, -1, 2, 4, True, 3.5])
+def test_gradient_operators_reject_invalid_kernel_size(function, kernel_size):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="positive odd integer"):
+        function(image, kernel_size)
