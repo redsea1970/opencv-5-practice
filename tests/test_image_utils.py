@@ -3,6 +3,9 @@ import numpy as np
 import pytest
 
 from opencv_practice.image_utils import (
+    build_gaussian_pyramid,
+    build_laplacian_pyramid,
+    match_template,
     approximate_contour,
     adaptive_threshold,
     affine_transform,
@@ -1982,3 +1985,108 @@ def test_gradient_operators_reject_invalid_kernel_size(function, kernel_size):
 
     with pytest.raises(ValueError, match="positive odd integer"):
         function(image, kernel_size)
+
+
+def test_build_gaussian_pyramid():
+    image = np.zeros((64, 80, 3), dtype=np.uint8)
+    pyramid = build_gaussian_pyramid(image, levels=3)
+    assert [item.shape[:2] for item in pyramid] == [
+        (64, 80), (32, 40), (16, 20), (8, 10)
+    ]
+    assert len(pyramid) == 4
+
+
+def test_build_laplacian_pyramid():
+    image = np.random.default_rng(42).integers(
+        0, 256, (64, 80, 3), dtype=np.uint8
+    )
+    pyramid = build_laplacian_pyramid(image, levels=3)
+    assert len(pyramid) == 4
+    assert pyramid[0].shape == image.shape
+    assert pyramid[0].dtype == np.float32
+    assert pyramid[-1].shape == (8, 10, 3)
+
+
+@pytest.mark.parametrize(
+    "function",
+    [build_gaussian_pyramid, build_laplacian_pyramid],
+)
+def test_pyramids_reject_empty_image(function):
+    with pytest.raises(ValueError, match="must not be empty"):
+        function(np.empty((0, 0, 3), dtype=np.uint8))
+
+
+@pytest.mark.parametrize(
+    "function",
+    [build_gaussian_pyramid, build_laplacian_pyramid],
+)
+def test_pyramids_reject_grayscale_image(function):
+    with pytest.raises(ValueError, match="3 color channels"):
+        function(np.zeros((32, 32), dtype=np.uint8))
+
+
+@pytest.mark.parametrize("levels", [0, -1, True, 2.5])
+@pytest.mark.parametrize(
+    "function",
+    [build_gaussian_pyramid, build_laplacian_pyramid],
+)
+def test_pyramids_reject_invalid_levels(function, levels):
+    with pytest.raises(ValueError, match="positive integer"):
+        function(np.zeros((32, 32, 3), dtype=np.uint8), levels)
+
+
+def test_match_template_finds_exact_location():
+    image = np.zeros((80, 100), dtype=np.uint8)
+    template = np.arange(100, dtype=np.uint8).reshape(10, 10)
+    image[25:35, 40:50] = template
+
+    location, score = match_template(image, template)
+    assert location == (40, 25)
+    assert score == pytest.approx(1.0)
+
+
+def test_match_template_sqdiff_finds_exact_location():
+    image = np.zeros((80, 100), dtype=np.uint8)
+    template = np.arange(100, dtype=np.uint8).reshape(10, 10)
+    image[25:35, 40:50] = template
+
+    location, score = match_template(image, template, cv2.TM_SQDIFF)
+    assert location == (40, 25)
+    assert score < 1.0
+
+
+@pytest.mark.parametrize(
+    "image,template",
+    [
+        (None, np.zeros((2, 2), dtype=np.uint8)),
+        (np.empty((0, 0), dtype=np.uint8), np.zeros((2, 2), dtype=np.uint8)),
+        (np.zeros((5, 5), dtype=np.uint8), None),
+        (np.zeros((5, 5), dtype=np.uint8), np.empty((0, 0), dtype=np.uint8)),
+    ],
+)
+def test_match_template_rejects_empty_inputs(image, template):
+    with pytest.raises(ValueError):
+        match_template(image, template)
+
+
+@pytest.mark.parametrize(
+    "image,template",
+    [
+        (np.zeros((10, 10), dtype=np.uint8), np.zeros((2, 2, 3), dtype=np.uint8)),
+        (np.zeros((10, 10, 3), dtype=np.uint8), np.zeros((2, 2, 1), dtype=np.uint8)),
+        (np.zeros((10, 10, 3), dtype=np.uint8), np.zeros((11, 2, 3), dtype=np.uint8)),
+        (np.zeros((10, 10, 3), dtype=np.uint8), np.zeros((2, 11, 3), dtype=np.uint8)),
+        (np.zeros((10,), dtype=np.uint8), np.zeros((2, 2), dtype=np.uint8)),
+        (np.zeros((10, 10), dtype=np.uint8), np.zeros((2, 2, 2, 2), dtype=np.uint8)),
+    ],
+)
+def test_match_template_rejects_incompatible_inputs(image, template):
+    with pytest.raises(ValueError):
+        match_template(image, template)
+
+
+def test_match_template_rejects_unsupported_method():
+    image = np.zeros((20, 20), dtype=np.uint8)
+    template = np.zeros((5, 5), dtype=np.uint8)
+    with pytest.raises(ValueError, match="Unsupported"):
+        match_template(image, template, method=999)

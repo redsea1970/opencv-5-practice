@@ -77,6 +77,89 @@ def calculate_laplacian(
 
     return cv2.Laplacian(gray, cv2.CV_64F, ksize=kernel_size)
 
+
+def build_gaussian_pyramid(
+    image: np.ndarray,
+    levels: int = 3,
+) -> list[np.ndarray]:
+    """Build a Gaussian pyramid containing the original image."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+    if not isinstance(levels, int) or isinstance(levels, bool) or levels <= 0:
+        raise ValueError("Levels must be a positive integer")
+
+    pyramid = [image.copy()]
+    for _ in range(levels):
+        pyramid.append(cv2.pyrDown(pyramid[-1]))
+
+    return pyramid
+
+
+def build_laplacian_pyramid(
+    image: np.ndarray,
+    levels: int = 3,
+) -> list[np.ndarray]:
+    """Build a Laplacian pyramid with the coarsest Gaussian level."""
+    gaussian = build_gaussian_pyramid(image, levels)
+    pyramid = []
+
+    for index in range(levels):
+        height, width = gaussian[index].shape[:2]
+        expanded = cv2.pyrUp(
+            gaussian[index + 1],
+            dstsize=(width, height),
+        )
+        pyramid.append(
+            cv2.subtract(
+                gaussian[index].astype(np.float32),
+                expanded.astype(np.float32),
+            )
+        )
+
+    pyramid.append(gaussian[-1])
+    return pyramid
+
+
+def match_template(
+    image: np.ndarray,
+    template: np.ndarray,
+    method: int = cv2.TM_CCOEFF_NORMED,
+) -> tuple[tuple[int, int], float]:
+    """Find a template in an image and return its location and confidence."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+    if template is None or template.size == 0:
+        raise ValueError("Template must not be empty")
+    if image.ndim not in (2, 3) or template.ndim not in (2, 3):
+        raise ValueError("Images must be grayscale or color")
+    if image.ndim != template.ndim:
+        raise ValueError("Image and template must have matching dimensions")
+    if image.ndim == 3 and image.shape[2] != template.shape[2]:
+        raise ValueError("Image and template must have matching channels")
+    if template.shape[0] > image.shape[0] or template.shape[1] > image.shape[1]:
+        raise ValueError("Template must not be larger than image")
+
+    methods = {
+        cv2.TM_SQDIFF,
+        cv2.TM_SQDIFF_NORMED,
+        cv2.TM_CCORR,
+        cv2.TM_CCORR_NORMED,
+        cv2.TM_CCOEFF,
+        cv2.TM_CCOEFF_NORMED,
+    }
+    if method not in methods:
+        raise ValueError("Unsupported template matching method")
+
+    result = cv2.matchTemplate(image, template, method)
+    min_value, max_value, min_location, max_location = cv2.minMaxLoc(result)
+
+    if method in (cv2.TM_SQDIFF, cv2.TM_SQDIFF_NORMED):
+        return min_location, float(min_value)
+
+    return max_location, float(max_value)
+
 def create_blank_image(
     width: int,
     height: int,
