@@ -12,6 +12,9 @@ from opencv_practice.image_utils import (
     contour_area,
     contour_perimeter,
     convert_to_grayscale,
+    convert_to_hsv,
+    convert_to_lab,
+    segment_color_hsv,
     convex_hull,
     closing_image,
     create_blank_image,
@@ -289,6 +292,144 @@ def test_split_color_channels_invalid_channels(image):
 
     with pytest.raises(ValueError, match="Image must have 3 color channels"):
         split_color_channels(image)
+
+
+
+def test_convert_to_hsv():
+    image = np.zeros((50, 100, 3), dtype=np.uint8)
+    image[:] = (0, 0, 255)
+
+    result = convert_to_hsv(image)
+    expected = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_convert_to_lab():
+    image = np.zeros((50, 100, 3), dtype=np.uint8)
+    image[:] = (0, 0, 255)
+
+    result = convert_to_lab(image)
+    expected = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("function", [convert_to_hsv, convert_to_lab])
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_color_conversion_empty_image(function, image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        function(image)
+
+
+@pytest.mark.parametrize("function", [convert_to_hsv, convert_to_lab])
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((50, 100), dtype=np.uint8),
+        np.zeros((50, 100, 4), dtype=np.uint8),
+    ],
+)
+def test_color_conversion_invalid_channels(function, image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        function(image)
+
+
+def test_segment_color_hsv():
+    image = np.zeros((10, 30, 3), dtype=np.uint8)
+    image[:, :10] = (0, 0, 255)
+    image[:, 10:20] = (0, 255, 0)
+    image[:, 20:] = (255, 0, 0)
+
+    mask = segment_color_hsv(image, (0, 100, 100), (10, 255, 255))
+
+    assert mask.shape == image.shape[:2]
+    assert mask.dtype == np.uint8
+    assert np.all(mask[:, :10] == 255)
+    assert np.all(mask[:, 10:] == 0)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_segment_color_hsv_empty_image(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        segment_color_hsv(image, (0, 100, 100), (10, 255, 255))
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.zeros((10, 10), dtype=np.uint8),
+        np.zeros((10, 10, 4), dtype=np.uint8),
+    ],
+)
+def test_segment_color_hsv_invalid_channels(image):
+    with pytest.raises(ValueError, match="Image must have 3 color channels"):
+        segment_color_hsv(image, (0, 100, 100), (10, 255, 255))
+
+
+@pytest.mark.parametrize(
+    "lower,upper",
+    [
+        ([0, 100, 100], (10, 255, 255)),
+        ((0, 100, 100), [10, 255, 255]),
+        ((0, 100), (10, 255, 255)),
+        ((0, 100, 100), (10, 255)),
+    ],
+)
+def test_segment_color_hsv_invalid_bound_structure(lower, upper):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(
+        ValueError, match="HSV bounds must be tuples of three integers"
+    ):
+        segment_color_hsv(image, lower, upper)
+
+
+@pytest.mark.parametrize(
+    "lower,upper",
+    [
+        ((0, 100.5, 100), (10, 255, 255)),
+        ((0, 100, 100), (10, 255, True)),
+    ],
+)
+def test_segment_color_hsv_non_integer_bounds(lower, upper):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="HSV bounds must contain integers"):
+        segment_color_hsv(image, lower, upper)
+
+
+@pytest.mark.parametrize(
+    "lower,upper",
+    [
+        ((-1, 0, 0), (10, 255, 255)),
+        ((0, 0, 0), (180, 255, 255)),
+        ((20, 0, 0), (10, 255, 255)),
+    ],
+)
+def test_segment_color_hsv_invalid_range(lower, upper):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Invalid HSV range"):
+        segment_color_hsv(image, lower, upper)
+
+
+@pytest.mark.parametrize(
+    "lower,upper",
+    [
+        ((0, 0, 0), (10, -1, 255)),
+        ((180, 0, 0), (179, 255, 255)),
+    ],
+)
+def test_segment_color_hsv_bounds_outside_limits(lower, upper):
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Invalid HSV range"):
+        segment_color_hsv(image, lower, upper)
 
 
 def test_detect_edges():

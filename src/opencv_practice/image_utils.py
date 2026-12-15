@@ -638,3 +638,61 @@ def detect_circles(
         minRadius=min_radius,
         maxRadius=max_radius,
     )
+
+
+def convert_to_hsv(image: np.ndarray) -> np.ndarray:
+    """Convert a BGR image to HSV color space."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    return cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+
+
+def convert_to_lab(image: np.ndarray) -> np.ndarray:
+    """Convert a BGR image to LAB color space."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    return cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+
+
+def segment_color_hsv(
+    image: np.ndarray,
+    lower: tuple[int, int, int],
+    upper: tuple[int, int, int],
+) -> np.ndarray:
+    """Create a binary mask for a color range in HSV space."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError("Image must have 3 color channels")
+
+    if (
+        not isinstance(lower, tuple)
+        or not isinstance(upper, tuple)
+        or len(lower) != 3
+        or len(upper) != 3
+    ):
+        raise ValueError("HSV bounds must be tuples of three integers")
+
+    if any(
+        not isinstance(value, int) or isinstance(value, bool)
+        for value in lower + upper
+    ):
+        raise ValueError("HSV bounds must contain integers")
+
+    if any(
+        low < 0 or high > limit or low > high or high < 0 or low > limit
+        for low, high, limit in zip(lower, upper, (179, 255, 255))
+    ):
+        raise ValueError("Invalid HSV range")
+
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    return cv2.inRange(hsv, lower, upper)
