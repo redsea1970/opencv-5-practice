@@ -130,6 +130,106 @@ def resize_image(image: np.ndarray, width: int, height: int) -> np.ndarray:
     return cv2.resize(image, (width, height))
 
 
+def translate_image(
+    image: np.ndarray,
+    x: int,
+    y: int,
+) -> np.ndarray:
+    """Translate an image horizontally and vertically."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if not isinstance(x, int) or isinstance(x, bool):
+        raise ValueError("Translation values must be integers")
+
+    if not isinstance(y, int) or isinstance(y, bool):
+        raise ValueError("Translation values must be integers")
+
+    height, width = image.shape[:2]
+    matrix = np.float32([[1, 0, x], [0, 1, y]])
+
+    return cv2.warpAffine(image, matrix, (width, height))
+
+
+def rotate_image(
+    image: np.ndarray,
+    angle: float,
+    scale: float = 1.0,
+) -> np.ndarray:
+    """Rotate an image around its center."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    if not isinstance(angle, (int, float)) or isinstance(angle, bool):
+        raise ValueError("Angle must be numeric")
+
+    if not isinstance(scale, (int, float)) or isinstance(scale, bool):
+        raise ValueError("Scale must be numeric")
+
+    if scale <= 0:
+        raise ValueError("Scale must be positive")
+
+    height, width = image.shape[:2]
+    center = (width / 2, height / 2)
+    matrix = cv2.getRotationMatrix2D(center, angle, scale)
+
+    return cv2.warpAffine(image, matrix, (width, height))
+
+
+def affine_transform(
+    image: np.ndarray,
+    src_points: np.ndarray,
+    dst_points: np.ndarray,
+) -> np.ndarray:
+    """Apply an affine transformation using three point pairs."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    try:
+        src = np.asarray(src_points, dtype=np.float32)
+        dst = np.asarray(dst_points, dtype=np.float32)
+    except (TypeError, ValueError):
+        raise ValueError("Affine points must be numeric") from None
+
+    if src.shape != (3, 2) or dst.shape != (3, 2):
+        raise ValueError("Affine transformations require three 2D points")
+
+    if not np.all(np.isfinite(src)) or not np.all(np.isfinite(dst)):
+        raise ValueError("Affine points must be finite")
+
+    matrix = cv2.getAffineTransform(src, dst)
+    height, width = image.shape[:2]
+
+    return cv2.warpAffine(image, matrix, (width, height))
+
+
+def perspective_transform(
+    image: np.ndarray,
+    src_points: np.ndarray,
+    dst_points: np.ndarray,
+) -> np.ndarray:
+    """Apply a perspective transformation using four point pairs."""
+    if image is None or image.size == 0:
+        raise ValueError("Image must not be empty")
+
+    try:
+        src = np.asarray(src_points, dtype=np.float32)
+        dst = np.asarray(dst_points, dtype=np.float32)
+    except (TypeError, ValueError):
+        raise ValueError("Perspective points must be numeric") from None
+
+    if src.shape != (4, 2) or dst.shape != (4, 2):
+        raise ValueError("Perspective transformations require four 2D points")
+
+    if not np.all(np.isfinite(src)) or not np.all(np.isfinite(dst)):
+        raise ValueError("Perspective points must be finite")
+
+    matrix = cv2.getPerspectiveTransform(src, dst)
+    height, width = image.shape[:2]
+
+    return cv2.warpPerspective(image, matrix, (width, height))
+
+
 def convert_to_grayscale(image: np.ndarray) -> np.ndarray:
     """Convert a BGR image to grayscale."""
     if image is None or image.size == 0:

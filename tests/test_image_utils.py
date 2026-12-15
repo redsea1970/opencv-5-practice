@@ -5,6 +5,7 @@ import pytest
 from opencv_practice.image_utils import (
     approximate_contour,
     adaptive_threshold,
+    affine_transform,
     bilateral_filter,
     binary_threshold,
     calculate_grayscale_histogram,
@@ -29,12 +30,15 @@ from opencv_practice.image_utils import (
     gaussian_blur,
     get_image_info,
     otsu_threshold,
+    perspective_transform,
     load_image,
     load_real_world_dataset,
     median_blur,
     non_local_means_denoising,
     opening_image,
     resize_image,
+    rotate_image,
+    translate_image,
     save_image,
     split_color_channels,
 )
@@ -1744,3 +1748,165 @@ def test_detect_circles_invalid_parameters(kwargs):
 
     with pytest.raises(ValueError):
         detect_circles(image, **kwargs)
+
+def test_translate_image():
+    image = np.zeros((5, 5), dtype=np.uint8)
+    image[1, 1] = 255
+
+    result = translate_image(image, 2, 1)
+
+    assert result.shape == image.shape
+    assert result[2, 3] == 255
+    assert np.count_nonzero(result) == 1
+
+
+def test_translate_image_zero_offset():
+    image = np.zeros((5, 5), dtype=np.uint8)
+    image[2, 2] = 255
+
+    result = translate_image(image, 0, 0)
+
+    np.testing.assert_array_equal(result, image)
+
+
+@pytest.mark.parametrize("x,y", [(1.5, 0), (0, 1.5), (True, 0), (0, False)])
+def test_translate_image_invalid_offsets(x, y):
+    image = np.zeros((5, 5), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Translation values must be integers"):
+        translate_image(image, x, y)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_translate_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        translate_image(image, 1, 1)
+
+
+def test_rotate_image():
+    image = np.zeros((5, 5), dtype=np.uint8)
+    image[1, 2] = 255
+
+    result = rotate_image(image, 90)
+
+    assert result.shape == image.shape
+    assert result[3, 1] == 255
+    assert np.count_nonzero(result) == 1
+
+
+def test_rotate_image_scale():
+    image = np.zeros((5, 5), dtype=np.uint8)
+    image[2, 2] = 255
+
+    result = rotate_image(image, 45, scale=2.0)
+
+    assert result.shape == image.shape
+    assert result[2, 2] > 0
+
+
+@pytest.mark.parametrize("angle", ["90", None, True])
+def test_rotate_image_invalid_angle(angle):
+    image = np.zeros((5, 5), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Angle must be numeric"):
+        rotate_image(image, angle)
+
+
+@pytest.mark.parametrize("scale", ["1", None, True])
+def test_rotate_image_invalid_scale_type(scale):
+    image = np.zeros((5, 5), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Scale must be numeric"):
+        rotate_image(image, 90, scale)
+
+
+@pytest.mark.parametrize("scale", [0, -1])
+def test_rotate_image_nonpositive_scale(scale):
+    image = np.zeros((5, 5), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="Scale must be positive"):
+        rotate_image(image, 90, scale)
+
+
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_rotate_image_empty(image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        rotate_image(image, 90)
+
+
+def test_affine_transform():
+    image = np.zeros((10, 10), dtype=np.uint8)
+    image[1, 1] = 255
+    src = np.float32([[0, 0], [9, 0], [0, 9]])
+    dst = np.float32([[1, 1], [9, 1], [1, 9]])
+
+    result = affine_transform(image, src, dst)
+
+    assert result.shape == image.shape
+    assert result[2, 2] == 195
+
+
+def test_perspective_transform():
+    image = np.zeros((10, 10), dtype=np.uint8)
+    image[1, 1] = 255
+    src = np.float32([[0, 0], [9, 0], [0, 9], [9, 9]])
+    dst = np.float32([[1, 1], [8, 0], [0, 8], [9, 9]])
+
+    result = perspective_transform(image, src, dst)
+
+    assert result.shape == image.shape
+    assert result[1, 2] == 24
+    assert result[2, 1] == 24
+    assert result[2, 2] == 18
+
+
+@pytest.mark.parametrize(
+    "function,points",
+    [
+        (affine_transform, np.zeros((2, 2))),
+        (perspective_transform, np.zeros((3, 2))),
+    ],
+)
+def test_geometric_transform_invalid_point_shape(function, points):
+    image = np.zeros((10, 10), dtype=np.uint8)
+
+    with pytest.raises(ValueError):
+        function(image, points, points)
+
+
+@pytest.mark.parametrize(
+    "function,points",
+    [
+        (affine_transform, np.zeros((3, 2))),
+        (perspective_transform, np.zeros((4, 2))),
+    ],
+)
+def test_geometric_transform_non_numeric_points(function, points):
+    image = np.zeros((10, 10), dtype=np.uint8)
+    invalid = [["x", "y"]] * len(points)
+
+    with pytest.raises(ValueError, match="points must be numeric"):
+        function(image, invalid, points)
+
+
+@pytest.mark.parametrize(
+    "function,count",
+    [(affine_transform, 3), (perspective_transform, 4)],
+)
+def test_geometric_transform_non_finite_points(function, count):
+    image = np.zeros((10, 10), dtype=np.uint8)
+    points = np.zeros((count, 2), dtype=np.float32)
+    points[0, 0] = np.inf
+
+    with pytest.raises(ValueError, match="points must be finite"):
+        function(image, points, points)
+
+
+@pytest.mark.parametrize(
+    "function",
+    [affine_transform, perspective_transform],
+)
+@pytest.mark.parametrize("image", [None, np.array([])])
+def test_geometric_transform_empty_image(function, image):
+    with pytest.raises(ValueError, match="Image must not be empty"):
+        function(image, np.zeros((4, 2)), np.zeros((4, 2)))
